@@ -11,6 +11,7 @@ import {
   Sparkles,
   Trophy,
   User,
+  Users,
 } from 'lucide-react';
 import type { AppScreen, AppTheme, PersistedAppData } from '../../types';
 import type { PwaState } from '../../pwa/usePwaInstall';
@@ -72,6 +73,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               >
                 <Play className="h-5 w-5 fill-current" />
                 PLAY NOW
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('MULTIPLAYER')}
+                className="inline-flex items-center gap-2 rounded-2xl bg-sky-400/15 px-5 py-3.5 text-sm font-bold text-sky-200 ring-1 ring-sky-400/45 hover:bg-sky-400/25 active:scale-[0.98] transition"
+              >
+                <Users className="h-4 w-4 text-sky-300" />
+                Play With Friends
               </button>
 
               <button

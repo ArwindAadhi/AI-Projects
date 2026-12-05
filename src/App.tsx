@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import type {
   AppScreen,
   AppTheme,
@@ -32,9 +32,22 @@ import { MatchResultScreen } from './components/results/MatchResultScreen';
 import { StatisticsScreen } from './components/statistics/StatisticsScreen';
 import { SettingsScreen } from './components/settings/SettingsScreen';
 
+const MultiplayerRoomScreen = lazy(
+  () => import('./components/multiplayer/MultiplayerRoomScreen')
+);
+
 export const App: React.FC = () => {
   const [appData, setAppData] = useState<PersistedAppData>(() => loadAppData());
-  const [screen, setScreen] = useState<AppScreen>('HOME');
+  const [initialInviteRoom] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const code = new URLSearchParams(window.location.search).get('room');
+    return code ? code.trim().toUpperCase() : null;
+  });
+  const [screen, setScreen] = useState<AppScreen>(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('room')
+      ? 'MULTIPLAYER'
+      : 'HOME'
+  );
   const pwa = usePwaInstall();
 
   const [activeMatchConfig, setActiveMatchConfig] = useState<{
@@ -241,6 +254,25 @@ export const App: React.FC = () => {
             calibration={appData.calibration}
             onMatchFinished={handleMatchFinished}
           />
+        )}
+
+        {screen === 'MULTIPLAYER' && (
+          <Suspense
+            fallback={
+              <div className="mx-auto max-w-4xl px-4 py-12 text-center text-sm text-slate-300">
+                Loading Online Multiplayer Arena...
+              </div>
+            }
+          >
+            <MultiplayerRoomScreen
+              playerName={appData.profile.displayName}
+              settings={appData.settings}
+              calibration={appData.calibration}
+              isOnline={pwa.isOnline}
+              initialRoomCode={initialInviteRoom}
+              onExit={() => setScreen('HOME')}
+            />
+          </Suspense>
         )}
 
         {screen === 'RESULTS' && lastCompletedMatch && (

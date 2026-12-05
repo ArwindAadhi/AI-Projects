@@ -10,6 +10,7 @@ export type AppScreen =
   | 'MATCH_SETUP'
   | 'PRACTICE'
   | 'MATCH'
+  | 'MULTIPLAYER'
   | 'RESULTS'
   | 'STATISTICS'
   | 'SETTINGS';
