@@ -1,0 +1,257 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import type {
+  AppScreen,
+  AppTheme,
+  CalibrationProfile,
+  Difficulty,
+  GestureNumber,
+  MatchRulesConfig,
+  MatchState,
+  PersistedAppData,
+  PlayerProfile,
+  PlayerSettings,
+} from './types';
+import {
+  applyCompletedMatchToData,
+  createDefaultPersistedData,
+  loadAppData,
+  saveAppData,
+} from './storage/localStore';
+import { soundService } from './services/soundService';
+import { analyticsService } from './services/analyticsService';
+import { AppHeader } from './components/common/AppHeader';
+import { HomeScreen } from './components/home/HomeScreen';
+import { PracticeScreen } from './components/practice/PracticeScreen';
+import { MatchSetupScreen } from './components/match/MatchSetupScreen';
+import { MatchScreen } from './components/match/MatchScreen';
+import { MatchResultScreen } from './components/results/MatchResultScreen';
+import { StatisticsScreen } from './components/statistics/StatisticsScreen';
+import { SettingsScreen } from './components/settings/SettingsScreen';
+
+export const App: React.FC = () => {
+  const [appData, setAppData] = useState<PersistedAppData>(() => loadAppData());
+  const [screen, setScreen] = useState<AppScreen>('HOME');
+
+  const [activeMatchConfig, setActiveMatchConfig] = useState<{
+    key: number;
+    difficulty: Difficulty;
+    config: MatchRulesConfig;
+    useManualMode: boolean;
+  }>({
+    key: 1,
+    difficulty: appData.settings.defaultDifficulty,
+    config: appData.settings.defaultRules,
+    useManualMode: appData.settings.manualFallbackEnabled,
+  });
+
+  const [lastCompletedMatch, setLastCompletedMatch] = useState<MatchState | null>(null);
+
+  useEffect(() => {
+    analyticsService.track('app_opened');
+  }, []);
+
+  useEffect(() => {
+    saveAppData(appData);
+  }, [appData]);
+
+  useEffect(() => {
+    soundService.configure(appData.settings.soundEnabled, appData.settings.soundVolume);
+  }, [appData.settings.soundEnabled, appData.settings.soundVolume]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = appData.settings.theme ?? 'NIGHT_STADIUM';
+  }, [appData.settings.theme]);
+
+  const handleSelectTheme = useCallback((theme: AppTheme) => {
+    analyticsService.track('settings_changed', { theme });
+    setAppData((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, theme },
+    }));
+  }, []);
+
+  const updateProfile = useCallback((profile: PlayerProfile) => {
+    setAppData((prev) => ({ ...prev, profile }));
+  }, []);
+
+  const updateSettings = useCallback((settings: PlayerSettings) => {
+    analyticsService.track('settings_changed');
+    setAppData((prev) => ({ ...prev, settings }));
+  }, []);
+
+  const updateCalibration = useCallback((calibration: CalibrationProfile) => {
+    setAppData((prev) => ({ ...prev, calibration }));
+  }, []);
+
+  const handleToggleSound = useCallback(() => {
+    setAppData((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, soundEnabled: !prev.settings.soundEnabled },
+    }));
+  }, []);
+
+  const handleStartMatch = useCallback(
+    (params: { difficulty: Difficulty; config: MatchRulesConfig; useManualMode: boolean }) => {
+      setActiveMatchConfig((prev) => ({
+        key: prev.key + 1,
+        difficulty: params.difficulty,
+        config: params.config,
+        useManualMode: params.useManualMode,
+      }));
+      setScreen('MATCH');
+    },
+    []
+  );
+
+  const handleMatchFinished = useCallback(
+    (params: {
+      match: MatchState;
+      gestureAttempts: number;
+      gestureSuccesses: number;
+    }) => {
+      const { match, gestureAttempts, gestureSuccesses } = params;
+      setLastCompletedMatch(match);
+
+      if (match.result) {
+        const numberCounts: Partial<Record<GestureNumber, number>> = {};
+        for (const inn of match.innings) {
+          if (inn.battingSide === 'PLAYER') {
+            for (const b of inn.balls) {
+              if (b.outcome === 'RUNS' && b.batterChoice !== null) {
+                numberCounts[b.batterChoice] = (numberCounts[b.batterChoice] ?? 0) + 1;
+              }
+            }
+          }
+        }
+
+        const firstRole =
+          match.innings[0]?.battingSide === 'PLAYER' ? 'BAT' : 'BOWL';
+
+        setAppData((prev) =>
+          applyCompletedMatchToData(prev, {
+            matchId: match.matchId,
+            difficulty: match.difficulty,
+            config: match.config,
+            result: match.result!,
+            playerFirstRole: firstRole,
+            playerScoringNumberCounts: numberCounts,
+            gestureAttempts,
+            gestureSuccesses,
+          })
+        );
+      }
+
+      setScreen('RESULTS');
+    },
+    []
+  );
+
+  const handlePlayAgain = useCallback(() => {
+    analyticsService.track('rematch_started');
+    setActiveMatchConfig((prev) => ({ ...prev, key: prev.key + 1 }));
+    setScreen('MATCH');
+  }, []);
+
+  const handleResetStats = useCallback(() => {
+    setAppData((prev) => {
+      const fresh = createDefaultPersistedData();
+      return {
+        ...prev,
+        statistics: fresh.statistics,
+        matchHistory: [],
+        calibration: fresh.calibration,
+      };
+    });
+  }, []);
+
+  const rootClasses = [
+    'min-h-dvh flex flex-col',
+    appData.settings.reducedMotion ? 'reduced-motion' : '',
+    appData.settings.highContrast ? 'contrast-125' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <div className={rootClasses}>
+      <AppHeader
+        currentScreen={screen}
+        soundEnabled={appData.settings.soundEnabled}
+        onNavigate={(next) => setScreen(next)}
+        onToggleSound={handleToggleSound}
+      />
+
+      <main className="flex-1">
+        {screen === 'HOME' && (
+          <HomeScreen
+            data={appData}
+            onNavigate={setScreen}
+            onQuickStart={() => setScreen('MATCH_SETUP')}
+            onSelectTheme={handleSelectTheme}
+          />
+        )}
+
+        {screen === 'PRACTICE' && (
+          <PracticeScreen
+            settings={appData.settings}
+            calibration={appData.calibration}
+            onUpdateCalibration={updateCalibration}
+            onStartMatch={() => setScreen('MATCH_SETUP')}
+          />
+        )}
+
+        {screen === 'MATCH_SETUP' && (
+          <MatchSetupScreen
+            settings={appData.settings}
+            onStartMatch={handleStartMatch}
+            onOpenPractice={() => setScreen('PRACTICE')}
+          />
+        )}
+
+        {screen === 'MATCH' && (
+          <MatchScreen
+            key={activeMatchConfig.key}
+            difficulty={activeMatchConfig.difficulty}
+            config={activeMatchConfig.config}
+            initialManualMode={activeMatchConfig.useManualMode}
+            playerName={appData.profile.displayName}
+            settings={appData.settings}
+            calibration={appData.calibration}
+            onMatchFinished={handleMatchFinished}
+          />
+        )}
+
+        {screen === 'RESULTS' && lastCompletedMatch && (
+          <MatchResultScreen
+            match={lastCompletedMatch}
+            playerName={appData.profile.displayName}
+            onPlayAgain={handlePlayAgain}
+            onChangeDifficulty={() => setScreen('MATCH_SETUP')}
+            onViewStats={() => setScreen('STATISTICS')}
+            onReturnHome={() => setScreen('HOME')}
+          />
+        )}
+
+        {screen === 'STATISTICS' && (
+          <StatisticsScreen
+            statistics={appData.statistics}
+            matchHistory={appData.matchHistory}
+            onPlayNow={() => setScreen('MATCH_SETUP')}
+          />
+        )}
+
+        {screen === 'SETTINGS' && (
+          <SettingsScreen
+            profile={appData.profile}
+            settings={appData.settings}
+            onUpdateProfile={updateProfile}
+            onUpdateSettings={updateSettings}
+            onResetStats={handleResetStats}
+          />
+        )}
+      </main>
+    </div>
+  );
+};
+
+export default App;

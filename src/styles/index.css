@@ -1,0 +1,229 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Chakra Petch", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-navy-950: #060a14;
+  --color-navy-900: #0a1122;
+  --color-navy-800: #111c33;
+  --color-navy-700: #192847;
+
+  --color-pitch-green: #00e676;
+  --color-pitch-emerald: #10b981;
+  --color-gold-trophy: #fbbf24;
+  --color-wicket-red: #ff3b5c;
+}
+
+:root,
+html[data-theme="NIGHT_STADIUM"] {
+  --theme-bg-base: #070c18;
+  --theme-bg-gradient:
+    radial-gradient(circle at 18% 0%, rgba(0, 230, 118, 0.1), transparent 38%),
+    radial-gradient(circle at 85% 15%, rgba(251, 191, 36, 0.07), transparent 34%),
+    linear-gradient(180deg, #070c18 0%, #0b1326 60%, #070c18 100%);
+  --theme-card-bg: linear-gradient(160deg, rgba(20, 31, 56, 0.88) 0%, rgba(11, 18, 35, 0.94) 100%);
+  --theme-glow: rgba(0, 230, 118, 0.35);
+}
+
+html[data-theme="ROYAL_IPL"] {
+  --theme-bg-base: #0a0618;
+  --theme-bg-gradient:
+    radial-gradient(circle at 20% 0%, rgba(251, 191, 36, 0.12), transparent 40%),
+    radial-gradient(circle at 82% 12%, rgba(232, 121, 249, 0.1), transparent 36%),
+    linear-gradient(180deg, #0a0618 0%, #150c2e 60%, #0a0618 100%);
+  --theme-card-bg: linear-gradient(160deg, rgba(34, 21, 68, 0.88) 0%, rgba(15, 9, 32, 0.94) 100%);
+  --theme-glow: rgba(251, 191, 36, 0.36);
+  --color-emerald-300: #fde047;
+  --color-emerald-400: #fbbf24;
+  --color-emerald-500: #f59e0b;
+}
+
+html[data-theme="CYBER_TURF"] {
+  --theme-bg-base: #040b10;
+  --theme-bg-gradient:
+    radial-gradient(circle at 18% 0%, rgba(34, 211, 238, 0.12), transparent 40%),
+    radial-gradient(circle at 85% 15%, rgba(163, 230, 53, 0.08), transparent 35%),
+    linear-gradient(180deg, #040b10 0%, #071924 60%, #040b10 100%);
+  --theme-card-bg: linear-gradient(160deg, rgba(11, 34, 48, 0.88) 0%, rgba(6, 17, 26, 0.95) 100%);
+  --theme-glow: rgba(34, 211, 238, 0.36);
+  --color-emerald-300: #67e8f9;
+  --color-emerald-400: #22d3ee;
+  --color-emerald-500: #06b6d4;
+}
+
+html[data-theme="SUNSET_DERBY"] {
+  --theme-bg-base: #13070c;
+  --theme-bg-gradient:
+    radial-gradient(circle at 20% 0%, rgba(251, 146, 60, 0.13), transparent 40%),
+    radial-gradient(circle at 85% 15%, rgba(244, 63, 94, 0.1), transparent 36%),
+    linear-gradient(180deg, #13070c 0%, #240d17 60%, #13070c 100%);
+  --theme-card-bg: linear-gradient(160deg, rgba(48, 20, 31, 0.88) 0%, rgba(22, 8, 14, 0.95) 100%);
+  --theme-glow: rgba(251, 146, 60, 0.36);
+  --color-emerald-300: #fdba74;
+  --color-emerald-400: #fb923c;
+  --color-emerald-500: #f97316;
+}
+
+@layer base {
+  html {
+    background-color: var(--theme-bg-base);
+    color: #f8fafc;
+    font-family: var(--font-sans);
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--theme-bg-base);
+    background-image: var(--theme-bg-gradient);
+    background-attachment: fixed;
+    transition: background-color 0.25s ease;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.broadcast-card {
+  background: var(--theme-card-bg);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(12px);
+}
+
+.stadium-glow {
+  box-shadow: 0 0 32px -6px var(--theme-glow);
+}
+
+.gold-glow {
+  box-shadow: 0 0 28px -6px rgba(251, 191, 36, 0.32);
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+}
+
+@keyframes pop-score {
+  0% {
+    transform: scale(0.65);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes wicket-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px) rotate(-1deg); }
+  40% { transform: translateX(7px) rotate(1deg); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+@keyframes boundary-flash {
+  0% { box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.8); }
+  100% { box-shadow: 0 0 0 32px rgba(0, 230, 118, 0); }
+}
+
+@keyframes six-flash {
+  0% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.9); transform: scale(0.98); }
+  45% { transform: scale(1.015); }
+  100% { box-shadow: 0 0 0 38px rgba(251, 191, 36, 0); transform: scale(1); }
+}
+
+@keyframes boundary-sweep {
+  0% { transform: translateX(-110%) skewX(-18deg); opacity: 0.9; }
+  100% { transform: translateX(220%) skewX(-18deg); opacity: 0; }
+}
+
+@keyframes six-shockwave {
+  0% { transform: scale(0.4); opacity: 0.9; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+@keyframes confetti-burst {
+  0% {
+    transform: translate(0, 0) scale(0.4) rotate(0deg);
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--tx, 0px), var(--ty, -60px)) scale(1.1) rotate(var(--rot, 180deg));
+    opacity: 0;
+  }
+}
+
+.animate-pop-score {
+  animation: pop-score 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-wicket-shake {
+  animation: wicket-shake 0.45s ease-in-out;
+}
+
+.animate-boundary-flash {
+  animation: boundary-flash 0.75s ease-out;
+}
+
+.animate-six-flash {
+  animation: six-flash 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-boundary-sweep {
+  animation: boundary-sweep 0.85s ease-out forwards;
+}
+
+.animate-six-shockwave {
+  animation: six-shockwave 0.85s ease-out forwards;
+}
+
+.animate-confetti-burst {
+  animation: confetti-burst 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop-score,
+  .animate-wicket-shake,
+  .animate-boundary-flash,
+  .animate-six-flash,
+  .animate-boundary-sweep,
+  .animate-six-shockwave,
+  .animate-confetti-burst,
+  .animate-pulse,
+  .animate-bounce {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.reduced-motion * {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
