@@ -3,8 +3,10 @@ import type {
   AppScreen,
   AppTheme,
   CalibrationProfile,
+  CareerStageId,
   Difficulty,
   GestureNumber,
+  HandStyleId,
   MatchRulesConfig,
   MatchState,
   PersistedAppData,
@@ -17,6 +19,10 @@ import {
   loadAppData,
   saveAppData,
 } from './storage/localStore';
+import { clearIndexedDbData } from './storage/indexedDbStore';
+import { claimDailyChallengeReward } from './challenges/dailyChallenges';
+import { unlockHandStyle } from './career/progression';
+import { restartTournament } from './career/careerData';
 import { soundService } from './services/soundService';
 import { speechService } from './services/speechService';
 import { hapticsService } from './services/hapticsService';
@@ -31,6 +37,8 @@ import { MatchScreen } from './components/match/MatchScreen';
 import { MatchResultScreen } from './components/results/MatchResultScreen';
 import { StatisticsScreen } from './components/statistics/StatisticsScreen';
 import { SettingsScreen } from './components/settings/SettingsScreen';
+import { DailyChallengesScreen } from './components/challenges/DailyChallengesScreen';
+import { CareerScreen } from './components/career/CareerScreen';
 
 const MultiplayerRoomScreen = lazy(
   () => import('./components/multiplayer/MultiplayerRoomScreen')
@@ -55,11 +63,15 @@ export const App: React.FC = () => {
     difficulty: Difficulty;
     config: MatchRulesConfig;
     useManualMode: boolean;
+    careerStageId?: CareerStageId | null;
+    tournamentId?: string | null;
   }>({
     key: 1,
     difficulty: appData.settings.defaultDifficulty,
     config: appData.settings.defaultRules,
     useManualMode: appData.settings.manualFallbackEnabled,
+    careerStageId: null,
+    tournamentId: null,
   });
 
   const [lastCompletedMatch, setLastCompletedMatch] = useState<MatchState | null>(null);
@@ -123,12 +135,20 @@ export const App: React.FC = () => {
   }, []);
 
   const handleStartMatch = useCallback(
-    (params: { difficulty: Difficulty; config: MatchRulesConfig; useManualMode: boolean }) => {
+    (params: {
+      difficulty: Difficulty;
+      config: MatchRulesConfig;
+      useManualMode: boolean;
+      careerStageId?: CareerStageId | null;
+      tournamentId?: string | null;
+    }) => {
       setActiveMatchConfig((prev) => ({
         key: prev.key + 1,
         difficulty: params.difficulty,
         config: params.config,
         useManualMode: params.useManualMode,
+        careerStageId: params.careerStageId ?? null,
+        tournamentId: params.tournamentId ?? null,
       }));
       setScreen('MATCH');
     },
@@ -169,13 +189,15 @@ export const App: React.FC = () => {
             playerScoringNumberCounts: numberCounts,
             gestureAttempts,
             gestureSuccesses,
+            careerStageId: activeMatchConfig.careerStageId,
+            tournamentId: activeMatchConfig.tournamentId,
           })
         );
       }
 
       setScreen('RESULTS');
     },
-    []
+    [activeMatchConfig.careerStageId, activeMatchConfig.tournamentId]
   );
 
   const handlePlayAgain = useCallback(() => {
@@ -184,7 +206,53 @@ export const App: React.FC = () => {
     setScreen('MATCH');
   }, []);
 
+  const handleClaimChallenge = useCallback((challengeId: string) => {
+    setAppData((prev) => {
+      const res = claimDailyChallengeReward({
+        challenges: prev.dailyChallenges,
+        progression: prev.progression,
+        challengeId,
+      });
+      if (!res.claimed) return prev;
+      return {
+        ...prev,
+        dailyChallenges: res.challenges,
+        progression: res.progression,
+      };
+    });
+  }, []);
+
+  const handleUnlockHandStyle = useCallback((styleId: HandStyleId) => {
+    setAppData((prev) => {
+      const res = unlockHandStyle(prev.progression, styleId);
+      if (!res.ok) return prev;
+      return {
+        ...prev,
+        progression: res.progression,
+        settings: { ...prev.settings, handStyle: styleId },
+      };
+    });
+  }, []);
+
+  const handleEquipHandStyle = useCallback((styleId: HandStyleId) => {
+    setAppData((prev) => {
+      if (!prev.progression.unlockedHandStyles.includes(styleId)) return prev;
+      return {
+        ...prev,
+        settings: { ...prev.settings, handStyle: styleId },
+      };
+    });
+  }, []);
+
+  const handleRestartTournament = useCallback((tournamentId: string) => {
+    setAppData((prev) => ({
+      ...prev,
+      career: restartTournament(prev.career, tournamentId),
+    }));
+  }, []);
+
   const handleResetStats = useCallback(() => {
+    void clearIndexedDbData();
     setAppData((prev) => {
       const fresh = createDefaultPersistedData();
       return {
@@ -192,6 +260,9 @@ export const App: React.FC = () => {
         statistics: fresh.statistics,
         matchHistory: [],
         calibration: fresh.calibration,
+        dailyChallenges: fresh.dailyChallenges,
+        progression: fresh.progression,
+        career: fresh.career,
       };
     });
   }, []);
@@ -273,6 +344,42 @@ export const App: React.FC = () => {
               onExit={() => setScreen('HOME')}
             />
           </Suspense>
+        )}
+
+        {screen === 'CHALLENGES' && (
+          <DailyChallengesScreen
+            challenges={appData.dailyChallenges}
+            progression={appData.progression}
+            equippedHandStyle={appData.settings.handStyle}
+            onClaimChallenge={handleClaimChallenge}
+            onUnlockHandStyle={handleUnlockHandStyle}
+            onEquipHandStyle={handleEquipHandStyle}
+            onPlayNow={() => setScreen('MATCH_SETUP')}
+          />
+        )}
+
+        {screen === 'CAREER' && (
+          <CareerScreen
+            career={appData.career}
+            progression={appData.progression}
+            onStartCareerMatch={({ stageId, difficulty, config }) =>
+              handleStartMatch({
+                difficulty,
+                config,
+                useManualMode: appData.settings.manualFallbackEnabled,
+                careerStageId: stageId,
+              })
+            }
+            onStartTournamentMatch={({ tournamentId, difficulty, config }) =>
+              handleStartMatch({
+                difficulty,
+                config,
+                useManualMode: appData.settings.manualFallbackEnabled,
+                tournamentId,
+              })
+            }
+            onRestartTournament={handleRestartTournament}
+          />
         )}
 
         {screen === 'RESULTS' && lastCompletedMatch && (

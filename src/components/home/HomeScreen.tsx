@@ -34,11 +34,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onQuickStart,
   onSelectTheme,
 }) => {
-  const { profile, settings, statistics, matchHistory, calibration } = data;
+  const { profile, settings, statistics, matchHistory, calibration, dailyChallenges, progression, career } = data;
   const winRate =
     statistics.totalMatches > 0
       ? Math.round((statistics.wins / statistics.totalMatches) * 100)
       : 0;
+  const completedChallengesCount = dailyChallenges.items.filter((i) => i.completed).length;
+  const claimableCount = dailyChallenges.items.filter((i) => i.completed && !i.claimed).length;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8 space-y-6">
@@ -114,7 +116,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     {profile.displayName}
                   </div>
                   <div className="text-[11px] text-slate-400">
-                    {profile.isGuest ? 'Local Player Profile' : 'Verified Player'}
+                    Lv.{progression.level} {progression.title} · {progression.coins} Coins
                   </div>
                 </div>
               </div>
@@ -248,27 +250,44 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           )}
         </section>
 
-        {/* Right column: Daily Challenge Visual Preview & Quick Links */}
+        {/* Right column: Daily Challenges, Career Mode & Theme */}
         <div className="space-y-5">
-          {/* Daily Challenge Placeholder (Visual Only per GDD/Prompt Section 5) */}
-          <section className="broadcast-card rounded-2xl p-5 gold-glow relative overflow-hidden">
+          {/* Active Daily Challenges Summary */}
+          <section className="broadcast-card rounded-2xl p-5 gold-glow relative overflow-hidden space-y-3">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-amber-300 ring-1 ring-amber-400/35 uppercase">
                 <Award className="h-3 w-3" />
-                Daily Challenge
+                Daily Challenges
               </span>
-              <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
-                Preview
+              <span className="rounded-md bg-white/10 px-2 py-0.5 font-mono-num text-[10px] font-bold text-emerald-300">
+                {completedChallengesCount}/{dailyChallenges.items.length} Done
               </span>
             </div>
-            <h3 className="mt-3 font-display text-lg font-bold text-white">
-              Boundary Blitz
-            </h3>
-            <p className="mt-1 text-xs text-slate-300 leading-relaxed">
-              Score 15+ runs in a single 6-ball innings against Hard AI without losing a wicket.
-            </p>
-            <div className="mt-3 flex items-center justify-between text-[11px] text-amber-200/80 border-t border-white/10 pt-2.5">
-              <span>Challenge rewards unlock in Career update</span>
+            <div>
+              <h3 className="font-display text-lg font-bold text-white">
+                {claimableCount > 0
+                  ? `${claimableCount} Reward${claimableCount > 1 ? 's' : ''} Ready to Claim!`
+                  : 'Earn XP, Coins & Hand Styles'}
+              </h3>
+              <p className="mt-1 text-xs text-slate-300 leading-relaxed">
+                Complete today&apos;s match objectives and unlock cosmetic rewards.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => onNavigate('CHALLENGES')}
+                className="rounded-xl bg-amber-400 px-3 py-2.5 font-display text-xs font-bold text-navy-950 hover:bg-amber-300 transition"
+              >
+                Challenges
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('CAREER')}
+                className="rounded-xl bg-white/10 px-3 py-2.5 font-display text-xs font-bold text-white ring-1 ring-white/15 hover:bg-white/15 transition"
+              >
+                Career ({career.currentStage})
+              </button>
             </div>
           </section>
 

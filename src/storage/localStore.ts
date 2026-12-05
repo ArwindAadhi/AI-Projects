@@ -1,5 +1,6 @@
 import type {
   CalibrationProfile,
+  CareerStageId,
   Difficulty,
   GestureNumber,
   MatchHistoryRecord,
@@ -11,6 +12,21 @@ import type {
   PlayerStatistics,
 } from '../types';
 import { DEFAULT_MATCH_RULES, normalizeRulesConfig } from '../engine/gameRules';
+import {
+  ensureDailyChallengesCurrent,
+  generateDailyChallenges,
+  updateDailyChallengesFromMatch,
+} from '../challenges/dailyChallenges';
+import { awardMatchProgression, createDefaultProgression } from '../career/progression';
+import {
+  applyCareerMatchResult,
+  applyTournamentMatchResult,
+  createDefaultCareerState,
+} from '../career/careerData';
+import {
+  saveMatchHistoryToIndexedDb,
+  syncAppSnapshotToIndexedDb,
+} from './indexedDbStore';
 
 const STORAGE_KEY = 'hand_cricket_live_v1';
 
@@ -101,6 +117,9 @@ export function createDefaultPersistedData(): PersistedAppData {
     statistics: createDefaultStatistics(),
     matchHistory: [],
     calibration: createDefaultCalibration(),
+    dailyChallenges: generateDailyChallenges(),
+    progression: createDefaultProgression(),
+    career: createDefaultCareerState(),
   };
 }
 
@@ -154,6 +173,26 @@ export function loadAppData(storage: StorageBackend | null = getDefaultStorage()
           ...(parsed.calibration?.testedNumbers ?? {}),
         },
       },
+      dailyChallenges: ensureDailyChallengesCurrent(parsed.dailyChallenges),
+      progression: {
+        ...defaults.progression,
+        ...parsed.progression,
+        unlockedHandStyles: parsed.progression?.unlockedHandStyles ?? defaults.progression.unlockedHandStyles,
+        badges: parsed.progression?.badges ?? defaults.progression.badges,
+        claimedRewardIds: parsed.progression?.claimedRewardIds ?? defaults.progression.claimedRewardIds,
+      },
+      career: {
+        ...defaults.career,
+        ...parsed.career,
+        stageStats: {
+          ...defaults.career.stageStats,
+          ...(parsed.career?.stageStats ?? {}),
+        },
+        tournaments: {
+          ...defaults.career.tournaments,
+          ...(parsed.career?.tournaments ?? {}),
+        },
+      },
     };
   } catch {
     return defaults;
@@ -167,6 +206,7 @@ export function saveAppData(
   if (!storage) return;
   try {
     storage.setItem(STORAGE_KEY, JSON.stringify(data));
+    void syncAppSnapshotToIndexedDb(data);
   } catch {
     // Ignore quota errors gracefully
   }
@@ -182,6 +222,8 @@ export interface RecordMatchStatsInput {
   gestureAttempts: number;
   gestureSuccesses: number;
   playedAt?: number;
+  careerStageId?: CareerStageId | null;
+  tournamentId?: string | null;
 }
 
 export function applyCompletedMatchToData(
@@ -235,10 +277,51 @@ export function applyCompletedMatchToData(
     playerFirstRole: input.playerFirstRole,
   };
 
+  void saveMatchHistoryToIndexedDb(record);
+
+  const nextChallenges = updateDailyChallengesFromMatch(
+    current.dailyChallenges,
+    input.result,
+    input.playedAt ?? Date.now()
+  );
+
+  let nextProgression = awardMatchProgression(
+    current.progression,
+    input.result,
+    input.matchId
+  );
+  let nextCareer = current.career;
+
+  if (input.careerStageId) {
+    const careerRes = applyCareerMatchResult({
+      career: nextCareer,
+      progression: nextProgression,
+      stageId: input.careerStageId,
+      result: input.result,
+    });
+    nextCareer = careerRes.career;
+    nextProgression = careerRes.progression;
+  }
+
+  if (input.tournamentId) {
+    const tournRes = applyTournamentMatchResult({
+      career: nextCareer,
+      progression: nextProgression,
+      tournamentId: input.tournamentId,
+      result: input.result,
+      matchId: input.matchId,
+    });
+    nextCareer = tournRes.career;
+    nextProgression = tournRes.progression;
+  }
+
   return {
     ...current,
     statistics: nextStats,
     matchHistory: [record, ...current.matchHistory].slice(0, 50),
+    dailyChallenges: nextChallenges,
+    progression: nextProgression,
+    career: nextCareer,
   };
 }
 

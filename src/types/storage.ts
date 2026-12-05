@@ -11,9 +11,58 @@ export type AppScreen =
   | 'PRACTICE'
   | 'MATCH'
   | 'MULTIPLAYER'
+  | 'CHALLENGES'
+  | 'CAREER'
   | 'RESULTS'
   | 'STATISTICS'
   | 'SETTINGS';
+
+export type CareerStageId = 'GULLY' | 'CLUB' | 'PREMIER';
+
+export interface DailyChallengeItemState {
+  id: string;
+  progress: number;
+  target: number;
+  completed: boolean;
+  claimed: boolean;
+}
+
+export interface DailyChallengesState {
+  dateKey: string;
+  items: DailyChallengeItemState[];
+}
+
+export interface ProgressionState {
+  xp: number;
+  level: number;
+  coins: number;
+  title: string;
+  unlockedHandStyles: HandStyleId[];
+  badges: string[];
+  claimedRewardIds: string[];
+}
+
+export interface CareerStageStats {
+  matches: number;
+  wins: number;
+  losses: number;
+  runs: number;
+}
+
+export interface TournamentState {
+  id: string;
+  status: 'NOT_STARTED' | 'IN_PROGRESS' | 'WON' | 'ELIMINATED';
+  currentRound: 1 | 2 | 3; // 1: QF, 2: SF, 3: Final
+  winsInRun: number;
+  championshipsWon: number;
+}
+
+export interface CareerState {
+  currentStage: CareerStageId;
+  unlockedStages: CareerStageId[];
+  stageStats: Record<CareerStageId, CareerStageStats>;
+  tournaments: Record<string, TournamentState>;
+}
 
 export interface PlayerProfile {
   id: string;
@@ -84,4 +133,7 @@ export interface PersistedAppData {
   statistics: PlayerStatistics;
   matchHistory: MatchHistoryRecord[];
   calibration: CalibrationProfile;
+  dailyChallenges: DailyChallengesState;
+  progression: ProgressionState;
+  career: CareerState;
 }
