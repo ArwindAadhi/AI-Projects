@@ -31,15 +31,27 @@ import { usePwaInstall } from './pwa/usePwaInstall';
 import { AppHeader } from './components/common/AppHeader';
 import { PwaStatusBanner } from './components/common/PwaStatusBanner';
 import { HomeScreen } from './components/home/HomeScreen';
-import { PracticeScreen } from './components/practice/PracticeScreen';
 import { MatchSetupScreen } from './components/match/MatchSetupScreen';
 import { MatchScreen } from './components/match/MatchScreen';
 import { MatchResultScreen } from './components/results/MatchResultScreen';
-import { StatisticsScreen } from './components/statistics/StatisticsScreen';
-import { SettingsScreen } from './components/settings/SettingsScreen';
-import { DailyChallengesScreen } from './components/challenges/DailyChallengesScreen';
-import { CareerScreen } from './components/career/CareerScreen';
 
+const PracticeScreen = lazy(() =>
+  import('./components/practice/PracticeScreen').then((m) => ({ default: m.PracticeScreen }))
+);
+const StatisticsScreen = lazy(() =>
+  import('./components/statistics/StatisticsScreen').then((m) => ({ default: m.StatisticsScreen }))
+);
+const SettingsScreen = lazy(() =>
+  import('./components/settings/SettingsScreen').then((m) => ({ default: m.SettingsScreen }))
+);
+const DailyChallengesScreen = lazy(() =>
+  import('./components/challenges/DailyChallengesScreen').then((m) => ({
+    default: m.DailyChallengesScreen,
+  }))
+);
+const CareerScreen = lazy(() =>
+  import('./components/career/CareerScreen').then((m) => ({ default: m.CareerScreen }))
+);
 const MultiplayerRoomScreen = lazy(
   () => import('./components/multiplayer/MultiplayerRoomScreen')
 );
@@ -287,6 +299,13 @@ export const App: React.FC = () => {
       <PwaStatusBanner pwa={pwa} />
 
       <main className="flex-1">
+        <Suspense
+          fallback={
+            <div className="mx-auto max-w-4xl px-4 py-12 text-center text-sm text-slate-300">
+              Loading Arena...
+            </div>
+          }
+        >
         {screen === 'HOME' && (
           <HomeScreen
             data={appData}
@@ -410,6 +429,7 @@ export const App: React.FC = () => {
             onResetStats={handleResetStats}
           />
         )}
+        </Suspense>
       </main>
     </div>
   );
