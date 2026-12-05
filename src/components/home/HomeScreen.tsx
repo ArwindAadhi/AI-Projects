@@ -13,11 +13,14 @@ import {
   User,
 } from 'lucide-react';
 import type { AppScreen, AppTheme, PersistedAppData } from '../../types';
+import type { PwaState } from '../../pwa/usePwaInstall';
 import { DIFFICULTY_PROFILES } from '../../ai/difficulty';
 import { THEME_OPTIONS } from '../../styles/themes';
+import { InstallAppButton } from '../common/PwaStatusBanner';
 
 interface HomeScreenProps {
   data: PersistedAppData;
+  pwa?: PwaState;
   onNavigate: (screen: AppScreen) => void;
   onQuickStart: () => void;
   onSelectTheme: (theme: AppTheme) => void;
@@ -25,6 +28,7 @@ interface HomeScreenProps {
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   data,
+  pwa,
   onNavigate,
   onQuickStart,
   onSelectTheme,
@@ -83,6 +87,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   </span>
                 )}
               </button>
+
+              {pwa && <InstallAppButton pwa={pwa} />}
             </div>
           </div>
 

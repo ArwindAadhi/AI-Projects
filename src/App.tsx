@@ -21,7 +21,9 @@ import { soundService } from './services/soundService';
 import { speechService } from './services/speechService';
 import { hapticsService } from './services/hapticsService';
 import { analyticsService } from './services/analyticsService';
+import { usePwaInstall } from './pwa/usePwaInstall';
 import { AppHeader } from './components/common/AppHeader';
+import { PwaStatusBanner } from './components/common/PwaStatusBanner';
 import { HomeScreen } from './components/home/HomeScreen';
 import { PracticeScreen } from './components/practice/PracticeScreen';
 import { MatchSetupScreen } from './components/match/MatchSetupScreen';
@@ -33,6 +35,7 @@ import { SettingsScreen } from './components/settings/SettingsScreen';
 export const App: React.FC = () => {
   const [appData, setAppData] = useState<PersistedAppData>(() => loadAppData());
   const [screen, setScreen] = useState<AppScreen>('HOME');
+  const pwa = usePwaInstall();
 
   const [activeMatchConfig, setActiveMatchConfig] = useState<{
     key: number;
@@ -197,10 +200,13 @@ export const App: React.FC = () => {
         onToggleSound={handleToggleSound}
       />
 
+      <PwaStatusBanner pwa={pwa} />
+
       <main className="flex-1">
         {screen === 'HOME' && (
           <HomeScreen
             data={appData}
+            pwa={pwa}
             onNavigate={setScreen}
             onQuickStart={() => setScreen('MATCH_SETUP')}
             onSelectTheme={handleSelectTheme}
