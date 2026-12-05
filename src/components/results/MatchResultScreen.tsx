@@ -21,6 +21,19 @@ interface MatchResultScreenProps {
   onReturnHome: () => void;
 }
 
+const VICTORY_CONFETTI = [
+  { left: '8%', delay: '0s', drift: '-20px', spin: '280deg', color: '#34d399' },
+  { left: '16%', delay: '0.15s', drift: '24px', spin: '-240deg', color: '#fbbf24' },
+  { left: '24%', delay: '0.08s', drift: '-14px', spin: '320deg', color: '#38bdf8' },
+  { left: '34%', delay: '0.22s', drift: '18px', spin: '-300deg', color: '#fde047' },
+  { left: '44%', delay: '0.04s', drift: '-22px', spin: '260deg', color: '#f472b6' },
+  { left: '54%', delay: '0.18s', drift: '26px', spin: '-290deg', color: '#34d399' },
+  { left: '64%', delay: '0.1s', drift: '-16px', spin: '340deg', color: '#fbbf24' },
+  { left: '74%', delay: '0.25s', drift: '15px', spin: '-260deg', color: '#38bdf8' },
+  { left: '84%', delay: '0.06s', drift: '-18px', spin: '300deg', color: '#fde047' },
+  { left: '92%', delay: '0.14s', drift: '20px', spin: '-320deg', color: '#34d399' },
+];
+
 export const MatchResultScreen: React.FC<MatchResultScreenProps> = ({
   match,
   playerName,
@@ -45,6 +58,25 @@ export const MatchResultScreen: React.FC<MatchResultScreenProps> = ({
           isWin ? 'stadium-glow' : isDraw ? 'gold-glow' : ''
         }`}
       >
+        {isWin && (
+          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+            {VICTORY_CONFETTI.map((c, idx) => (
+              <span
+                key={idx}
+                className="absolute top-0 h-2.5 w-2 rounded-sm animate-victory-confetti"
+                style={
+                  {
+                    left: c.left,
+                    backgroundColor: c.color,
+                    animationDelay: c.delay,
+                    '--drift': c.drift,
+                    '--spin': c.spin,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+        )}
         <div
           className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl ring-2 animate-pop-score ${
             isWin

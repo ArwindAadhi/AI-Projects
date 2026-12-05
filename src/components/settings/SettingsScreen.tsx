@@ -164,6 +164,66 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
           <label className="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 ring-1 ring-white/10 cursor-pointer">
             <div>
+              <div className="text-sm font-semibold text-white">Hands-Free Auto-Next Ball</div>
+              <div className="text-xs text-slate-400">Auto-start next ball 2s after result</div>
+            </div>
+            <input
+              type="checkbox"
+              checked={settings.autoNextBall}
+              onChange={(e) =>
+                onUpdateSettings({ ...settings, autoNextBall: e.target.checked })
+              }
+              className="h-5 w-5 accent-emerald-400"
+            />
+          </label>
+
+          <label className="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 ring-1 ring-white/10 cursor-pointer">
+            <div>
+              <div className="text-sm font-semibold text-white">Spoken Countdown</div>
+              <div className="text-xs text-slate-400">Voice cues: &ldquo;Three, Two, One, Show!&rdquo;</div>
+            </div>
+            <input
+              type="checkbox"
+              checked={settings.spokenCountdown}
+              onChange={(e) =>
+                onUpdateSettings({ ...settings, spokenCountdown: e.target.checked })
+              }
+              className="h-5 w-5 accent-emerald-400"
+            />
+          </label>
+
+          <label className="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 ring-1 ring-white/10 cursor-pointer">
+            <div>
+              <div className="text-sm font-semibold text-white">Voice Commentary</div>
+              <div className="text-xs text-slate-400">Spoken calls on boundaries, wickets &amp; wins</div>
+            </div>
+            <input
+              type="checkbox"
+              checked={settings.voiceCommentary}
+              onChange={(e) =>
+                onUpdateSettings({ ...settings, voiceCommentary: e.target.checked })
+              }
+              className="h-5 w-5 accent-emerald-400"
+            />
+          </label>
+
+          <label className="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 ring-1 ring-white/10 cursor-pointer">
+            <div>
+              <div className="text-sm font-semibold text-white">Haptic Vibration</div>
+              <div className="text-xs text-slate-400">Tactile feedback on reveals &amp; wickets</div>
+            </div>
+            <input
+              type="checkbox"
+              checked={settings.hapticsEnabled}
+              onChange={(e) =>
+                onUpdateSettings({ ...settings, hapticsEnabled: e.target.checked })
+              }
+              className="h-5 w-5 accent-emerald-400"
+            />
+          </label>
+
+          <label className="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3 ring-1 ring-white/10 cursor-pointer">
+            <div>
               <div className="text-sm font-semibold text-white">Live Captions</div>
               <div className="text-xs text-slate-400">Show commentary &amp; cue captions</div>
             </div>

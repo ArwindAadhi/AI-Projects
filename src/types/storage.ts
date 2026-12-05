@@ -3,6 +3,8 @@ import type { CalibrationProfile } from './vision';
 
 export type AppTheme = 'NIGHT_STADIUM' | 'ROYAL_IPL' | 'CYBER_TURF' | 'SUNSET_DERBY';
 
+export type HandStyleId = 'CLASSIC' | 'GOLD_PRO' | 'CYBER_NEON' | 'CRIMSON_ACE';
+
 export type AppScreen =
   | 'HOME'
   | 'MATCH_SETUP'
@@ -22,8 +24,13 @@ export interface PlayerProfile {
 
 export interface PlayerSettings {
   theme: AppTheme;
+  handStyle: HandStyleId;
   soundEnabled: boolean;
   soundVolume: number; // 0 to 1
+  spokenCountdown: boolean;
+  voiceCommentary: boolean;
+  hapticsEnabled: boolean;
+  autoNextBall: boolean;
   captionsEnabled: boolean;
   reducedMotion: boolean;
   highContrast: boolean;

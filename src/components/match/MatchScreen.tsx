@@ -35,11 +35,15 @@ import { chooseAINumber, chooseAITossDecision, chooseAITossNumber } from '../../
 import { DIFFICULTY_PROFILES } from '../../ai/difficulty';
 import { useCameraGestures } from '../../hooks/useCameraGestures';
 import { soundService } from '../../services/soundService';
+import { speechService } from '../../services/speechService';
+import { hapticsService } from '../../services/hapticsService';
 import { analyticsService } from '../../services/analyticsService';
 import { CameraFeedView } from '../camera/CameraFeedView';
 import { CameraPermissionCard } from '../camera/CameraPermissionCard';
+import { HandIllustration } from '../common/HandIllustration';
 import { ManualNumberPad } from '../common/ManualNumberPad';
 import { ScoreboardBar } from '../scoreboard/ScoreboardBar';
+import { WicketShatterOverlay } from './WicketShatterOverlay';
 
 interface MatchScreenProps {
   difficulty: Difficulty;
@@ -94,6 +98,10 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
   const [tossCountdown, setTossCountdown] = useState<CountdownStep>(null);
   const [captionText, setCaptionText] = useState<string>('Choose ODD or EVEN for the coin toss.');
   const [autoAdvanceTimerActive, setAutoAdvanceTimerActive] = useState(false);
+  const [autoNextCue, setAutoNextCue] = useState<null | 2 | 1 | 'GO'>(null);
+  const [autoNextPaused, setAutoNextPaused] = useState(false);
+  const [autoNextCancelled, setAutoNextCancelled] = useState(false);
+  const [aiRevealSuspense, setAiRevealSuspense] = useState(false);
 
   const matchRef = useRef(match);
   matchRef.current = match;
@@ -103,13 +111,21 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
 
   const gestureStatsRef = useRef({ attempts: 0, successes: 0 });
   const timersRef = useRef<number[]>([]);
+  const autoNextTimersRef = useRef<number[]>([]);
   const finishedReportedRef = useRef(false);
+
+  const clearAutoNextTimers = useCallback(() => {
+    autoNextTimersRef.current.forEach((id) => window.clearTimeout(id));
+    autoNextTimersRef.current = [];
+    setAutoNextCue(null);
+  }, []);
 
   const clearAllTimers = useCallback(() => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
     timersRef.current = [];
+    clearAutoNextTimers();
     setAutoAdvanceTimerActive(false);
-  }, []);
+  }, [clearAutoNextTimers]);
 
   const scheduleTimer = useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(fn, ms);
@@ -151,12 +167,17 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
   useEffect(() => {
     if (match.lifecycle === 'MATCH_COMPLETE' && !finishedReportedRef.current) {
       finishedReportedRef.current = true;
+      clearAutoNextTimers();
       if (match.result?.winner === 'PLAYER') {
         soundService.playVictory();
+        hapticsService.victory();
       } else if (match.result?.winner === 'AI') {
         soundService.playDefeat();
       } else {
         soundService.playInningsBreak();
+      }
+      if (match.result) {
+        speechService.speakMatchResult(match.result.winner, match.completedAt ?? Date.now());
       }
       analyticsService.track('match_completed', {
         winner: match.result?.winner,
@@ -174,7 +195,7 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
       return () => window.clearTimeout(id);
     }
     return undefined;
-  }, [match.lifecycle, match.result, onMatchFinished]);
+  }, [clearAutoNextTimers, match.completedAt, match.lifecycle, match.result, onMatchFinished]);
 
   // === TOSS LOGIC ===
   const startTossCountdown = (selectedCall: TossCall) => {
@@ -187,20 +208,24 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
     const stepMs = Math.max(450, Math.min(1100, settings.countdownSpeedMs));
     setTossCountdown(3);
     soundService.playCountdownTick(3);
+    speechService.speakCountdown(3);
 
     scheduleTimer(() => {
       setTossCountdown(2);
       soundService.playCountdownTick(2);
+      speechService.speakCountdown(2);
     }, stepMs);
 
     scheduleTimer(() => {
       setTossCountdown(1);
       soundService.playCountdownTick(1);
+      speechService.speakCountdown(1);
     }, stepMs * 2);
 
     scheduleTimer(() => {
       setTossCountdown('SHOW');
       soundService.playShowCue();
+      speechService.speakCountdown('SHOW');
 
       const aiNum = chooseAITossNumber(matchRef.current.config);
       let playerNum: GestureNumber | null = null;
@@ -279,8 +304,11 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
     });
 
     const stepMs = Math.max(500, Math.min(1200, settings.countdownSpeedMs));
+    setAutoNextCancelled(false);
+    setAiRevealSuspense(false);
     setCountdown(3);
     soundService.playCountdownTick(3);
+    speechService.speakCountdown(3);
     setCaptionText(
       currentInnings.battingSide === 'PLAYER'
         ? 'Get ready to bat — show your number on SHOW!'
@@ -290,16 +318,19 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
     scheduleTimer(() => {
       setCountdown(2);
       soundService.playCountdownTick(2);
+      speechService.speakCountdown(2);
     }, stepMs);
 
     scheduleTimer(() => {
       setCountdown(1);
       soundService.playCountdownTick(1);
+      speechService.speakCountdown(1);
     }, stepMs * 2);
 
     scheduleTimer(() => {
       setCountdown('SHOW');
       soundService.playShowCue();
+      speechService.speakCountdown('SHOW');
 
       let lockedPlayer: GestureNumber | null = null;
       if (useManualRef.current) {
@@ -327,6 +358,12 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
       setMatch(resolvedState);
       setCountdown(null);
 
+      // Brief dramatic suspense flip for AI hand illustration without delaying state update
+      setAiRevealSuspense(true);
+      scheduleTimer(() => {
+        setAiRevealSuspense(false);
+      }, 240);
+
       const res = resolvedState.lastResolution;
       if (res) {
         setCaptionText(res.commentary);
@@ -338,11 +375,25 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
 
         if (res.isWicket) {
           soundService.playWicket();
+          hapticsService.wicket();
         } else if (res.outcome === 'RUNS') {
           soundService.playBatHit(res.runsScored);
+          if (res.runsScored >= 4) {
+            hapticsService.boundary();
+          } else {
+            hapticsService.ballReveal();
+          }
         } else {
           soundService.playDot();
+          hapticsService.ballReveal();
         }
+
+        speechService.speakBallOutcome({
+          isWicket: res.isWicket,
+          runsScored: res.runsScored,
+          outcome: res.outcome,
+          seed: res.sequenceNumber,
+        });
       }
 
       // Check innings completion after short reveal pause
@@ -364,6 +415,84 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
       }
     }, stepMs * 3);
   }, [clearAllTimers, lockAtShow, resetForNewBall, scheduleTimer, settings.countdownSpeedMs]);
+
+  // Auto-Next Ball countdown (2 -> 1 -> GO) with visibility pause/resume
+  useEffect(() => {
+    const activeInnings = match.innings[match.currentInningsIndex];
+    const shouldAutoNext =
+      settings.autoNextBall &&
+      !autoNextCancelled &&
+      match.lifecycle === 'BALL_RESULT' &&
+      Boolean(activeInnings && !activeInnings.isComplete);
+
+    if (!shouldAutoNext) {
+      clearAutoNextTimers();
+      return;
+    }
+
+    const startAutoNextCountdown = () => {
+      clearAutoNextTimers();
+      if (document.hidden) {
+        setAutoNextPaused(true);
+        return;
+      }
+      setAutoNextPaused(false);
+      setAutoNextCue(2);
+
+      const t1 = window.setTimeout(() => {
+        setAutoNextCue(1);
+      }, 1000);
+
+      const t2 = window.setTimeout(() => {
+        setAutoNextCue('GO');
+      }, 1850);
+
+      const t3 = window.setTimeout(() => {
+        const cur = matchRef.current;
+        const curInn = cur.innings[cur.currentInningsIndex];
+        if (
+          document.hidden ||
+          cur.lifecycle !== 'BALL_RESULT' ||
+          !curInn ||
+          curInn.isComplete ||
+          (!useManualRef.current && smoothedRef.current.machineState === 'CLASSIFYING')
+        ) {
+          setAutoNextPaused(true);
+          return;
+        }
+        setAutoNextCue(null);
+        deliverNextBall();
+      }, 2100);
+
+      autoNextTimersRef.current = [t1, t2, t3];
+    };
+
+    startAutoNextCountdown();
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        clearAutoNextTimers();
+        setAutoNextPaused(true);
+      } else {
+        startAutoNextCountdown();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      clearAutoNextTimers();
+    };
+  }, [
+    autoNextCancelled,
+    clearAutoNextTimers,
+    deliverNextBall,
+    match.currentInningsIndex,
+    match.innings,
+    match.lastResolution?.ballId,
+    match.lifecycle,
+    settings.autoNextBall,
+  ]);
 
   const handleStartInnings = () => {
     if (match.lifecycle === 'INNINGS_BREAK') {
@@ -639,8 +768,16 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
               {(match.lifecycle === 'BALL_RESULT' || match.lifecycle === 'MATCH_COMPLETE') &&
                 lastRes && (
                   <div className="space-y-5 animate-pop-score">
-                    {/* Outcome Pill + Boundary Banner */}
+                    {/* Outcome Pill + Boundary / Wicket Visuals */}
                     <div className="relative z-10 space-y-2">
+                      {lastRes.isWicket && (
+                        <>
+                          <WicketShatterOverlay />
+                          <div className="font-display text-2xl sm:text-3xl font-extrabold tracking-wider text-rose-400 drop-shadow-[0_2px_14px_rgba(255,59,92,0.5)]">
+                            WICKET! STUMPS SHATTERED!
+                          </div>
+                        </>
+                      )}
                       {lastRes.runsScored === 6 && (
                         <div className="font-display text-2xl sm:text-3xl font-extrabold tracking-wider text-amber-300 drop-shadow-[0_2px_14px_rgba(251,191,36,0.55)]">
                           SIX! MAXIMUM STRIKE!
@@ -678,30 +815,43 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
                       </span>
                     </div>
 
-                    {/* Simultaneous Reveal Cards */}
+                    {/* Simultaneous Hand Reveal Cards */}
                     <div className="grid grid-cols-2 gap-4 max-w-md mx-auto">
-                      <div className="rounded-2xl bg-navy-950/80 p-4 ring-1 ring-emerald-400/35">
+                      <div className="rounded-2xl bg-navy-950/80 p-4 ring-1 ring-emerald-400/40 space-y-2">
                         <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-300">
                           <User className="h-3.5 w-3.5 text-emerald-400" />
                           <span>{playerName}</span>
                         </div>
-                        <div className="mt-2 font-display text-5xl font-bold text-emerald-400">
+                        <HandIllustration
+                          number={revealPlayerVal}
+                          handStyle={settings.handStyle}
+                          side="PLAYER"
+                          size="md"
+                        />
+                        <div className="font-display text-3xl font-bold text-emerald-400 leading-none">
                           {revealPlayerVal !== null ? revealPlayerVal : '—'}
                         </div>
-                        <div className="mt-1 text-[10px] uppercase tracking-wider text-slate-400">
+                        <div className="text-[10px] uppercase tracking-wider text-slate-400">
                           {currentInnings?.battingSide === 'PLAYER' ? 'Batter' : 'Bowler'}
                         </div>
                       </div>
 
-                      <div className="rounded-2xl bg-navy-950/80 p-4 ring-1 ring-amber-400/35">
+                      <div className="rounded-2xl bg-navy-950/80 p-4 ring-1 ring-amber-400/40 space-y-2">
                         <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-300">
                           <Bot className="h-3.5 w-3.5 text-amber-400" />
                           <span>{DIFFICULTY_PROFILES[match.difficulty].name}</span>
                         </div>
-                        <div className="mt-2 font-display text-5xl font-bold text-amber-300">
-                          {revealAIVal !== null ? revealAIVal : '—'}
+                        <HandIllustration
+                          number={revealAIVal}
+                          side="AI"
+                          suspense={aiRevealSuspense}
+                          revealed={!aiRevealSuspense}
+                          size="md"
+                        />
+                        <div className="font-display text-3xl font-bold text-amber-300 leading-none">
+                          {aiRevealSuspense ? '?' : revealAIVal !== null ? revealAIVal : '—'}
                         </div>
-                        <div className="mt-1 text-[10px] uppercase tracking-wider text-slate-400">
+                        <div className="text-[10px] uppercase tracking-wider text-slate-400">
                           {currentInnings?.battingSide === 'AI' ? 'Batter' : 'Bowler'}
                         </div>
                       </div>
@@ -712,16 +862,49 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
                       {lastRes.commentary}
                     </p>
 
-                    {/* Next Ball CTA */}
+                    {/* Auto-Next Countdown OR Manual Next Ball CTA */}
                     {match.lifecycle === 'BALL_RESULT' && !currentInnings?.isComplete && (
-                      <button
-                        type="button"
-                        onClick={deliverNextBall}
-                        className="inline-flex items-center gap-2 rounded-2xl bg-emerald-400 px-7 py-3.5 font-display text-base font-bold text-navy-950 shadow-lg shadow-emerald-400/20 hover:bg-emerald-300 active:scale-[0.98] transition"
-                      >
-                        NEXT BALL
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
+                      <div className="flex flex-wrap items-center justify-center gap-3">
+                        {settings.autoNextBall && !autoNextCancelled ? (
+                          <>
+                            <div className="inline-flex items-center gap-2.5 rounded-2xl bg-emerald-400/15 px-5 py-3 ring-1 ring-emerald-400/50">
+                              <span className="text-xs font-bold uppercase tracking-wider text-emerald-200">
+                                {autoNextPaused ? 'Auto-Next Paused' : 'Next Ball in'}
+                              </span>
+                              <span className="font-display text-xl font-extrabold text-emerald-300 min-w-[2.2rem]">
+                                {autoNextCue ?? '2'}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                clearAutoNextTimers();
+                                setAutoNextCancelled(true);
+                              }}
+                              className="rounded-2xl bg-white/8 px-4 py-3 text-xs font-bold text-slate-200 ring-1 ring-white/15 hover:bg-white/15 transition"
+                            >
+                              Cancel Auto-Next
+                            </button>
+                            <button
+                              type="button"
+                              onClick={deliverNextBall}
+                              className="inline-flex items-center gap-1.5 rounded-2xl bg-emerald-400 px-5 py-3 font-display text-sm font-bold text-navy-950 hover:bg-emerald-300 transition"
+                            >
+                              GO NOW
+                              <ArrowRight className="h-4 w-4" />
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={deliverNextBall}
+                            className="inline-flex items-center gap-2 rounded-2xl bg-emerald-400 px-7 py-3.5 font-display text-base font-bold text-navy-950 shadow-lg shadow-emerald-400/20 hover:bg-emerald-300 active:scale-[0.98] transition"
+                          >
+                            NEXT BALL
+                            <ArrowRight className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
                     )}
 
                     {currentInnings?.isComplete && autoAdvanceTimerActive && (

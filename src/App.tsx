@@ -18,6 +18,8 @@ import {
   saveAppData,
 } from './storage/localStore';
 import { soundService } from './services/soundService';
+import { speechService } from './services/speechService';
+import { hapticsService } from './services/hapticsService';
 import { analyticsService } from './services/analyticsService';
 import { AppHeader } from './components/common/AppHeader';
 import { HomeScreen } from './components/home/HomeScreen';
@@ -57,6 +59,20 @@ export const App: React.FC = () => {
   useEffect(() => {
     soundService.configure(appData.settings.soundEnabled, appData.settings.soundVolume);
   }, [appData.settings.soundEnabled, appData.settings.soundVolume]);
+
+  useEffect(() => {
+    speechService.configure({
+      spokenCountdown: appData.settings.spokenCountdown,
+      voiceCommentary: appData.settings.voiceCommentary,
+    });
+  }, [appData.settings.spokenCountdown, appData.settings.voiceCommentary]);
+
+  useEffect(() => {
+    hapticsService.configure({
+      hapticsEnabled: appData.settings.hapticsEnabled,
+      reducedMotion: appData.settings.reducedMotion,
+    });
+  }, [appData.settings.hapticsEnabled, appData.settings.reducedMotion]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = appData.settings.theme ?? 'NIGHT_STADIUM';

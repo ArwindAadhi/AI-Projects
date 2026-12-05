@@ -32,8 +32,13 @@ export function createDefaultSettings(): PlayerSettings {
 
   return {
     theme: 'NIGHT_STADIUM',
+    handStyle: 'CLASSIC',
     soundEnabled: true,
     soundVolume: 0.75,
+    spokenCountdown: true,
+    voiceCommentary: true,
+    hapticsEnabled: true,
+    autoNextBall: true,
     captionsEnabled: true,
     reducedMotion: prefersReducedMotion,
     highContrast: false,
