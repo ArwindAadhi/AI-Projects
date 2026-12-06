@@ -19,13 +19,10 @@
 
 ## 2. Identified Security & Privacy Risks (Unresolved / Tracking Register)
 
-### `SEC-001` (Medium — **UNRESOLVED**) — WebSocket Auth Token Passed in URL Query Parameter
-- **Location:** `src/multiplayer/client/MultiplayerClient.ts`, `worker/durable-objects/MatchRoomDO.ts`
-- **Finding:** `playerToken` is passed as `?token=...` on the WebSocket URL, which can be recorded in HTTP/observability trace URLs (`observability.traces.enabled: true` in `wrangler.jsonc`).
-- **Pre-Production Assessment (Recommended Before Public Play Release):**
-  - *Option A (First-Frame Auth Message — Recommended):* Open WebSocket cleanly without `?token=` (`wss://.../ws/rooms/:code`), accept socket in unauthenticated state with a 5s deadline, then require `{ type: 'AUTH', token }` over the TLS-encrypted WebSocket frame before binding seat & streaming `ROOM_STATE`. Prevents token leakage in URL/HTTP access logs and Cloudflare traces without breaking browser WebSocket API limitations (browser `WebSocket` cannot set custom `Authorization` headers).
-  - *Option B (Short-lived Single-Use Upgrade Ticket):* Mint a 30s single-use handshake nonce; keeps reconnection slightly more complex than Option A.
-- **Status:** Intentionally kept open for Phase 8/9 hardening prior to production Worker release so staging and web compatibility stay predictable during testing.
+### `SEC-001` (Medium — **Code Implemented on Branch; Pending Staging/Live Verification**) — WebSocket Auth Token Passed in URL Query Parameter
+- **Location:** `src/multiplayer/client/MultiplayerClient.ts`, `worker/durable-objects/MatchRoomDO.ts`, `worker/durable-objects/wsSession.ts`
+- **Phase 8 Implementation:** Moved token transmission from WebSocket URL `?token=...` into an initial TLS WebSocket `AUTH` frame (`{ type: 'AUTH', token }`) within a 5-second authentication window (`WS_AUTH_WINDOW_MS = 5000`). `validateWsUpgradeRequest()` rejects `?token=` query params with `400`, `evaluatePreAuthMessage()` closes invalid/expired/unauthenticated sockets (`4001`/`4003`), and unauthenticated sockets never receive room state or mark player connection status.
+- **Status:** Tracked open until live staging Worker WebSocket verification & eventual production deployment (`worker/multiplayer/__tests__/wsAuth.test.ts` verified unit/state transitions locally).
 
 ### `SEC-002` (Medium — **UNRESOLVED**) — Per-Isolate In-Memory Rate Limiter
 - **Location:** `worker/index.ts`

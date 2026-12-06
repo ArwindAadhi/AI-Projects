@@ -118,16 +118,16 @@ describe('Phase 6: Multiplayer Connectivity, CORS & Sanitization', () => {
 
     // WebSocket origin guard
     const wsBlocked = await worker.fetch(
-      new Request('https://hand-cricket-live.hand-cricket-live.workers.dev/ws/rooms/ABCD23?token=t', {
-        headers: { Origin: 'https://evil.example' },
+      new Request('https://hand-cricket-live.hand-cricket-live.workers.dev/ws/rooms/ABCD23', {
+        headers: { Origin: 'https://evil.example', Upgrade: 'websocket' },
       }),
       env
     );
     expect(wsBlocked.status).toBe(403);
 
     const wsAllowed = await worker.fetch(
-      new Request('https://hand-cricket-live.hand-cricket-live.workers.dev/ws/rooms/ABCD23?token=t', {
-        headers: { Origin: 'https://localhost' },
+      new Request('https://hand-cricket-live.hand-cricket-live.workers.dev/ws/rooms/ABCD23', {
+        headers: { Origin: 'https://localhost', Upgrade: 'websocket' },
       }),
       env
     );

@@ -73,4 +73,18 @@ Structured chronological log of repository audits, engineering changes, build/te
   - Added separate `env.staging` (`hand-cricket-live-staging`) in `wrangler.jsonc`, `.env.staging.example`, and `deploy:staging` script (NOT deployed to Cloudflare).
   - Updated `SettingsScreen.tsx` so `support@handcricket.live` and Privacy Policy URL are explicitly labeled as pending owner confirmation.
   - Updated `docs/SECURITY_AUDIT.md` keeping `SEC-001`, `SEC-002`, `SEC-004`, `SEC-006` open with pre-production `SEC-001` WebSocket auth assessment.
-- **Status:** Stopped at **Approval Gate 4** awaiting owner review.
+- **Status:** Gate 4 accepted with conditional Phase 8 verification, `SEC-001` priority, and staging pre-deploy info requirements.
+
+## 2026-12-06 — Phase 8: SEC-001 WebSocket AUTH Frame, Accessibility Audit, Browser E2E & Staging Dry-Run
+- **SEC-001 WebSocket Authentication (`wsSession.ts`, `MatchRoomDO.ts`, `protocol.ts`, `MultiplayerClient.ts`):**
+  - Replaced `?token=` WebSocket query parameter auth with initial TLS WebSocket `AUTH` frame (`{ type: 'AUTH', token }`) within a 5s window (`WS_AUTH_WINDOW_MS`).
+  - Rejects `?token=` query string upgrades (`400`), pre-auth gameplay/PING messages (`4001`), expired auth windows (`4001`), and invalid tokens (`4003`); added `worker/multiplayer/__tests__/wsAuth.test.ts` (43 total unit tests passing).
+- **Accessibility & UX Fixes:**
+  - Added `src/hooks/useModalFocusTrap.ts` providing Tab trapping, `Escape` dismissal, and trigger focus restoration across `OnboardingModal.tsx` and `ConfirmDialog.tsx`.
+  - Enlarged secondary action buttons in `DailyChallengesScreen.tsx`, `MultiplayerRoomScreen.tsx`, `MatchScreen.tsx`, and `CameraFeedView.tsx` to `min-h-[44px]`.
+  - Updated `BrandLogo.tsx` (`compactOnMobile` prop), `AppHeader.tsx`, and `MatchResultScreen.tsx` (`1 ball` / `balls` grammar) after `390x844` mobile browser QA.
+- **Verification & Distinctions:**
+  - `npx wrangler deploy --env staging --dry-run` verified cleanly (`58.52 KiB` upload, `MATCH_ROOMS` + `ASSETS` bindings) without deploying to Cloudflare.
+  - Browser E2E verified end-to-end manual AI Quick Match, `localStorage` persistence across reload, Escape modal focus restoration, Reduced Motion toggle, active match `ConfirmDialog` abandonment guard, and zero horizontal overflow on secondary screens at `390x844`.
+  - Android emulator execution (`VirtualizationFirmwareEnabled: False`) and physical Nothing Phone (2a) real-camera testing remain **PENDING**.
+- **Status:** Stopped at **Approval Gate 5** awaiting owner review.

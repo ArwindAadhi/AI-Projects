@@ -44,7 +44,10 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             onClick={() => onNavigate('HOME')}
             className="text-left focus:outline-none min-w-0"
           >
-            <BrandLogo compact={currentScreen === 'MATCH'} />
+            <BrandLogo
+              compact={currentScreen === 'MATCH'}
+              compactOnMobile={currentScreen !== 'HOME'}
+            />
           </button>
         </div>
 

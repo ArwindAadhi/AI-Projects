@@ -121,7 +121,7 @@ export const MatchResultScreen: React.FC<MatchResultScreenProps> = ({
               {result.playerRuns}/{result.playerWickets}
             </div>
             <div className="mt-1 text-xs text-slate-300">
-              {result.playerBalls} balls · {result.playerFours} Fours · {result.playerSixes} Sixes
+              {result.playerBalls} {result.playerBalls === 1 ? 'ball' : 'balls'} · {result.playerFours} Fours · {result.playerSixes} Sixes
             </div>
           </div>
 
@@ -139,7 +139,7 @@ export const MatchResultScreen: React.FC<MatchResultScreenProps> = ({
               {result.aiRuns}/{result.aiWickets}
             </div>
             <div className="mt-1 text-xs text-slate-300">
-              {result.aiBalls} balls faced
+              {result.aiBalls} {result.aiBalls === 1 ? 'ball' : 'balls'} faced
             </div>
           </div>
         </div>

@@ -97,6 +97,7 @@ export interface RoomMatchResult {
 
 // === Client -> Server Messages ===
 export type ClientWsMessage =
+  | { type: 'AUTH'; token: string }
   | { type: 'PLAYER_READY'; ready: boolean }
   | { type: 'TOSS_CALL'; call: TossCall }
   | { type: 'TOSS_SUBMIT'; number: GestureNumber; requestId: string }
@@ -107,6 +108,7 @@ export type ClientWsMessage =
 
 // === Server -> Client Messages ===
 export type ServerWsMessage =
+  | { type: 'AUTH_OK'; seat: RoomSeat }
   | { type: 'ROOM_STATE'; state: SanitizedRoomState }
   | { type: 'PLAYER_DISCONNECTED'; seat: RoomSeat; graceEndsAt: number }
   | { type: 'PLAYER_RECONNECTED'; seat: RoomSeat }
@@ -142,6 +144,15 @@ export function parseClientWsMessage(raw: string): ClientWsMessage | null {
       return null;
     }
     switch (data.type) {
+      case 'AUTH':
+        if (
+          typeof data.token !== 'string' ||
+          data.token.trim().length < 4 ||
+          data.token.length > 128
+        ) {
+          return null;
+        }
+        return { type: 'AUTH', token: data.token.trim() };
       case 'PLAYER_READY':
         if (typeof data.ready !== 'boolean') return null;
         return { type: 'PLAYER_READY', ready: data.ready };

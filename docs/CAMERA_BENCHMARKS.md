@@ -19,10 +19,10 @@
 
 | Device Category | Model | Android Version | RAM Class | WebView Version | Build ID | Status |
 |---|---|---|---|---|---|---|
-| Low-range phone | *Pending device assignment* | — | — | — | — | Not Tested |
-| Mid-range phone #1 | *Pending device assignment* | — | — | — | — | Not Tested |
-| Mid-range phone #2 | *Pending device assignment* | — | — | — | — | Not Tested |
-| High-range phone | *Pending device assignment* | — | — | — | — | Not Tested |
+| Primary mid-range test phone | **Nothing Phone (2a)** | Android 14 / 15 | 8–12 GB | *To record on connect* | — | **PENDING (Deferred by owner)** |
+| Low-range phone | *Pending assignment* | — | — | — | — | Not Tested |
+| Additional mid-range / older API | *Pending assignment* | — | — | — | — | Not Tested |
+| Tablet / large display (optional) | *Pending assignment* | — | — | — | — | Not Tested |
 
 ---
 

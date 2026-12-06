@@ -162,20 +162,25 @@ export class MultiplayerSocketClient {
   private openSocket(): void {
     if (this.manuallyClosed) return;
     const { wsBase } = getEndpoints();
-    const url = `${wsBase}/ws/rooms/${encodeURIComponent(this.roomCode)}?token=${encodeURIComponent(this.token)}`;
+    const url = `${wsBase}/ws/rooms/${encodeURIComponent(this.roomCode)}`;
 
     const ws = new WebSocket(url);
     this.ws = ws;
 
     ws.onopen = () => {
-      this.onConnectionChange(true, false);
-      this.startHeartbeat();
+      // Authenticate via initial TLS WebSocket frame instead of URL query parameters (SEC-001)
+      ws.send(JSON.stringify({ type: 'AUTH', token: this.token } satisfies ClientWsMessage));
     };
 
     ws.onmessage = (event) => {
       if (typeof event.data !== 'string') return;
       try {
         const parsed = JSON.parse(event.data) as ServerWsMessage;
+        if (parsed.type === 'AUTH_OK') {
+          this.onConnectionChange(true, false);
+          this.startHeartbeat();
+          return;
+        }
         this.onMessage(parsed);
       } catch {
         // Ignore malformed server packet

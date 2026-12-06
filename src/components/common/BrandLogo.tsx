@@ -2,15 +2,19 @@ import React from 'react';
 
 interface BrandLogoProps {
   compact?: boolean;
+  compactOnMobile?: boolean;
 }
 
-export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false }) => {
+export const BrandLogo: React.FC<BrandLogoProps> = ({
+  compact = false,
+  compactOnMobile = false,
+}) => {
   return (
-    <div className="flex items-center gap-3 select-none">
-      <div className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 shadow-lg shadow-emerald-500/25 ring-1 ring-white/20">
+    <div className="flex items-center gap-2 sm:gap-3 select-none">
+      <div className="relative flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 shadow-lg shadow-emerald-500/25 ring-1 ring-white/20">
         <svg
           viewBox="0 0 36 36"
-          className="h-7 w-7 text-navy-950"
+          className="h-6 w-6 sm:h-7 sm:w-7 text-navy-950"
           fill="none"
           aria-hidden="true"
         >
@@ -34,9 +38,11 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false }) => {
       </div>
 
       {!compact && (
-        <div className="leading-tight min-w-0">
+        <div
+          className={`${compactOnMobile ? 'hidden sm:block ' : ''}leading-tight min-w-0`}
+        >
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <span className="font-display text-sm sm:text-xl font-bold tracking-wider text-white uppercase truncate">
+            <span className="font-display text-[13px] sm:text-xl font-bold tracking-wider text-white uppercase whitespace-nowrap">
               Hand Cricket
             </span>
             <span className="rounded-md bg-emerald-400/15 px-1.5 py-0.5 font-display text-[10px] sm:text-[11px] font-bold tracking-widest text-emerald-400 ring-1 ring-emerald-400/40 shrink-0">

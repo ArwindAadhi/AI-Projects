@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Camera,
   CheckCircle2,
@@ -9,6 +9,7 @@ import {
   Sparkles,
   Swords,
 } from 'lucide-react';
+import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
 
 interface OnboardingModalProps {
   open: boolean;
@@ -24,17 +25,23 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   onDismiss,
 }) => {
   const [step, setStep] = useState<0 | 1 | 2>(0);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useModalFocusTrap(open, dialogRef, onDismiss);
 
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#040812]/90 px-4 py-6 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#040812]/90 px-4 py-6 backdrop-blur-md overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="onboarding-title"
     >
-      <div className="broadcast-card relative w-full max-w-lg rounded-3xl p-6 sm:p-8 space-y-6 border border-emerald-400/25 shadow-2xl">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="broadcast-card relative w-full max-w-lg rounded-3xl p-6 sm:p-8 space-y-6 border border-emerald-400/25 shadow-2xl focus:outline-none my-auto"
+      >
         {/* Progress Dots & Skip */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2" aria-label={`Step ${step + 1} of 3`}>

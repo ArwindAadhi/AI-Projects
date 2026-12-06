@@ -7,7 +7,6 @@ import {
   type ServerWsMessage,
 } from '../../src/multiplayer/protocol';
 import {
-  authenticateSeat,
   createAuthoritativeRoom,
   expireReconnectGrace,
   joinAuthoritativeRoom,
@@ -23,11 +22,11 @@ import {
   submitTossNumber,
   type AuthoritativeRoomState,
 } from '../multiplayer/roomEngine';
-
-interface WsAttachment {
-  seat: RoomSeat;
-  token: string;
-}
+import {
+  evaluatePreAuthMessage,
+  validateWsUpgradeRequest,
+  type WsAttachment,
+} from './wsSession';
 
 export class MatchRoomDO extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
@@ -92,7 +91,7 @@ export class MatchRoomDO extends DurableObject<Env> {
     const payload = JSON.stringify(message);
     for (const ws of this.ctx.getWebSockets()) {
       const att = ws.deserializeAttachment() as WsAttachment | null;
-      if (att?.seat === seat) {
+      if (att?.authenticated && att.seat === seat) {
         try {
           ws.send(payload);
         } catch {
@@ -219,64 +218,17 @@ export class MatchRoomDO extends DurableObject<Env> {
   // === WebSocket Upgrade ===
 
   async fetch(request: Request): Promise<Response> {
-    if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
-      return new Response('Expected WebSocket upgrade', { status: 426 });
-    }
-
-    const url = new URL(request.url);
-    const token = url.searchParams.get('token') ?? '';
     const room = this.loadRoom();
-    if (!room || room.status === 'EXPIRED') {
-      return new Response('Room not found or expired', { status: 404 });
-    }
-
-    const seat = authenticateSeat(room, token);
-    if (!seat) {
-      return new Response('Invalid room token', { status: 403 });
+    const validation = validateWsUpgradeRequest(request, room);
+    if (!validation.ok) {
+      return new Response(validation.message, { status: validation.status });
     }
 
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
 
-    // Close older stale sockets for the same seat
-    for (const existingWs of this.ctx.getWebSockets()) {
-      const att = existingWs.deserializeAttachment() as WsAttachment | null;
-      if (att?.seat === seat) {
-        try {
-          existingWs.close(1000, 'Replaced by new connection');
-        } catch {
-          // Ignore
-        }
-      }
-    }
-
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ seat, token } satisfies WsAttachment);
-
-    const wasPaused = room.status === 'PAUSED_RECONNECT';
-    const updated = setPlayerConnection(room, seat, true);
-    this.saveRoom(updated);
-    await this.scheduleNextAlarm(updated);
-
-    if (wasPaused && updated.status === 'IN_MATCH') {
-      const otherSeat: RoomSeat = seat === 'HOST' ? 'GUEST' : 'HOST';
-      this.sendToSeat(otherSeat, { type: 'PLAYER_RECONNECTED', seat });
-    }
-
-    // Send full state immediately to connecting socket and notify peer
-    server.send(
-      JSON.stringify({
-        type: 'ROOM_STATE',
-        state: sanitizeRoomState(updated, seat),
-      } satisfies ServerWsMessage)
-    );
-    const peerSeat: RoomSeat = seat === 'HOST' ? 'GUEST' : 'HOST';
-    if (updated.players[peerSeat]) {
-      this.sendToSeat(peerSeat, {
-        type: 'ROOM_STATE',
-        state: sanitizeRoomState(updated, peerSeat),
-      });
-    }
+    server.serializeAttachment(validation.initialAttachment satisfies WsAttachment);
 
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -302,6 +254,67 @@ export class MatchRoomDO extends DurableObject<Env> {
     }
 
     const parsed = parseClientWsMessage(message);
+    const room = this.loadRoom();
+
+    if (!att.authenticated || !att.seat) {
+      const authRes = evaluatePreAuthMessage(att, parsed, room);
+      if (authRes.outcome === 'REJECT') {
+        try {
+          ws.send(JSON.stringify(authRes.error satisfies ServerWsMessage));
+        } catch {
+          // Ignore closed socket
+        }
+        ws.close(authRes.closeCode, authRes.closeReason);
+        return;
+      }
+
+      if (!room) return;
+      const seat = authRes.seat;
+
+      // Close older authenticated sockets for the same seat
+      for (const existingWs of this.ctx.getWebSockets()) {
+        if (existingWs === ws) continue;
+        const existingAtt = existingWs.deserializeAttachment() as WsAttachment | null;
+        if (existingAtt?.authenticated && existingAtt.seat === seat) {
+          try {
+            existingWs.close(1000, 'Replaced by new connection');
+          } catch {
+            // Ignore
+          }
+        }
+      }
+
+      ws.serializeAttachment(authRes.attachment satisfies WsAttachment);
+
+      const wasPaused = room.status === 'PAUSED_RECONNECT';
+      const updated = setPlayerConnection(room, seat, true);
+      this.saveRoom(updated);
+      await this.scheduleNextAlarm(updated);
+
+      ws.send(JSON.stringify({ type: 'AUTH_OK', seat } satisfies ServerWsMessage));
+
+      if (wasPaused && updated.status === 'IN_MATCH') {
+        const otherSeat: RoomSeat = seat === 'HOST' ? 'GUEST' : 'HOST';
+        this.sendToSeat(otherSeat, { type: 'PLAYER_RECONNECTED', seat });
+      }
+
+      ws.send(
+        JSON.stringify({
+          type: 'ROOM_STATE',
+          state: sanitizeRoomState(updated, seat),
+        } satisfies ServerWsMessage)
+      );
+
+      const peerSeat: RoomSeat = seat === 'HOST' ? 'GUEST' : 'HOST';
+      if (updated.players[peerSeat]) {
+        this.sendToSeat(peerSeat, {
+          type: 'ROOM_STATE',
+          state: sanitizeRoomState(updated, peerSeat),
+        });
+      }
+      return;
+    }
+
     if (!parsed) {
       ws.send(
         JSON.stringify({
@@ -310,6 +323,11 @@ export class MatchRoomDO extends DurableObject<Env> {
           message: 'Malformed protocol message.',
         } satisfies ServerWsMessage)
       );
+      return;
+    }
+
+    if (parsed.type === 'AUTH') {
+      ws.send(JSON.stringify({ type: 'AUTH_OK', seat: att.seat } satisfies ServerWsMessage));
       return;
     }
 
@@ -324,7 +342,6 @@ export class MatchRoomDO extends DurableObject<Env> {
       return;
     }
 
-    const room = this.loadRoom();
     if (!room) {
       ws.send(
         JSON.stringify({
@@ -441,13 +458,13 @@ export class MatchRoomDO extends DurableObject<Env> {
 
   async webSocketClose(ws: WebSocket): Promise<void> {
     const att = ws.deserializeAttachment() as WsAttachment | null;
-    if (!att) return;
+    if (!att?.authenticated || !att.seat) return;
 
-    // Only mark disconnected if no other active socket exists for this seat
+    // Only mark disconnected if no other active authenticated socket exists for this seat
     const stillOpen = this.ctx.getWebSockets().some((other) => {
       if (other === ws) return false;
       const otherAtt = other.deserializeAttachment() as WsAttachment | null;
-      return otherAtt?.seat === att.seat;
+      return Boolean(otherAtt?.authenticated && otherAtt.seat === att.seat);
     });
     if (stillOpen) return;
 

@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -22,6 +23,9 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onConfirm,
   onCancel,
 }) => {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useModalFocusTrap(open, dialogRef, onCancel);
+
   if (!open) return null;
 
   return (
@@ -31,7 +35,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="broadcast-card w-full max-w-sm rounded-3xl p-6 space-y-4 border border-white/15 shadow-2xl">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="broadcast-card w-full max-w-sm rounded-3xl p-6 space-y-4 border border-white/15 shadow-2xl focus:outline-none"
+      >
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400 ring-1 ring-amber-400/35">
             <AlertTriangle className="h-5 w-5" />

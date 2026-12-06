@@ -192,7 +192,7 @@ export const DailyChallengesScreen: React.FC<DailyChallengesScreenProps> = ({
                         <button
                           type="button"
                           onClick={() => onEquipHandStyle(style.id)}
-                          className="rounded-lg bg-emerald-400 px-3 py-1 text-xs font-bold text-navy-950 hover:bg-emerald-300"
+                          className="min-h-[44px] rounded-lg bg-emerald-400 px-3.5 py-2 text-xs font-bold text-navy-950 hover:bg-emerald-300"
                         >
                           Equip
                         </button>
@@ -201,7 +201,7 @@ export const DailyChallengesScreen: React.FC<DailyChallengesScreenProps> = ({
                           type="button"
                           disabled={!canAfford}
                           onClick={() => onUnlockHandStyle(style.id)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-amber-400/20 px-3 py-1 text-xs font-bold text-amber-200 ring-1 ring-amber-400/40 hover:bg-amber-400/30 disabled:opacity-45"
+                          className="min-h-[44px] inline-flex items-center gap-1 rounded-lg bg-amber-400/20 px-3.5 py-2 text-xs font-bold text-amber-200 ring-1 ring-amber-400/40 hover:bg-amber-400/30 disabled:opacity-45"
                         >
                           <Lock className="h-3 w-3" />
                           {style.costCoins}c · Lv.{style.minLevel}

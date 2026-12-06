@@ -134,7 +134,7 @@ export const CameraFeedView: React.FC<CameraFeedViewProps> = ({
                 onClick={onStopCamera}
                 title="Stop Camera"
                 aria-label="Stop Camera"
-                className="inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-rose-300 ring-1 ring-white/15 hover:bg-rose-500/25 transition"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1 rounded-full bg-black/65 px-3 py-1.5 text-[11px] font-semibold text-rose-300 ring-1 ring-white/15 hover:bg-rose-500/25 transition"
               >
                 <CameraOff className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Stop</span>

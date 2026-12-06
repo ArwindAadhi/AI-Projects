@@ -5,17 +5,17 @@
 
 ---
 
-## 1. Automated & Visual Verification Run (Observed at Gate 4 — Phase 7)
+## 1. Phase 8 Verification Run (Observed at Gate 5 — Strictly Separated Environments)
 
-| Check | Command | Outcome | Observed Details |
+| Verification Layer | Command / Environment | Outcome | Observed Details |
 |---|---|---|---|
-| Unit, Storage, Worker & CORS Tests | `npm test` (`vitest run`) | **PASS** | `8` test files passed, `41` tests passed (`1.46s`). |
-| Typecheck & Web Build | `npm run build` (`tsc -b && vite build`) | **PASS** | Zero TypeScript or bundler errors across app/node/worker tsconfigs. |
-| Capacitor Asset Sync | `npx cap sync android` | **PASS** | Synced `dist/` + `@capacitor/app@6.0.3` + `NativeSystemPlugin`. |
-| Android Debug APK Build | `.\gradlew.bat clean assembleDebug --no-daemon` | **PASS** | Built `android/app/build/outputs/apk/debug/app-debug.apk` (`21,622,381` bytes / `20.62 MB`) targeting API `35` / minSdk `24` (`37s`, `153` tasks). |
-| Android Lint Check | `.\gradlew.bat lintDebug --no-daemon` | **PASS (`0` errors)** | `0` errors, `21` warnings (`MonochromeLauncherIcon` & `ObsoleteSdkInt` resolved; remaining `IconLauncherShape` (5) for legacy square PNGs + `UnusedAttribute` + `DataExtractionRules` + `UnusedResources` + dep hints). |
-| APK Manifest & Icons (`aapt2`) | `aapt2.exe dump badging` | **PASS** | Verified `com.handcricket.live`, `minSdkVersion:'24'`, `targetSdkVersion:'35'`, adaptive/monochrome `res/mipmap-anydpi-v26/ic_launcher.xml`, and `INTERNET`/`ACCESS_NETWORK_STATE`/`CAMERA`/`VIBRATE`. |
-| Mobile `390x844` Browser UI & A11y Audit | Subagent against `vite preview` | **PASS (with 1 header tweak)** | Verified 3-step `OnboardingModal`, zero horizontal overflow (`375px` inside `390px` + `15px` scrollbar), touch targets `>= 48px` on Home (`52px`, `48px`, `68px`), High Contrast toggle (`data-high-contrast="true"`), Settings pending privacy/support disclosures, and zero console errors. Fixed `AppHeader` mobile `Home` tab redundancy so `"Hand Cricket LIVE"` no longer truncates at `390px`. |
+| **Automated Unit & Security Suite** | `npm test` (`vitest run` on Node) | **PASS** | `9` test files, `43` tests passed (incl. `SEC-001` `wsAuth.test.ts`, `connectivity.test.ts`, `storage.test.ts`, `roomEngine.test.ts`, `engine.test.ts`, `vision.test.ts`, `ai.test.ts`, `progression.test.ts`, `phase1.test.ts`). |
+| **TypeScript & Web Production Build** | `npm run build` (`tsc -b && vite build`) | **PASS** | Zero TypeScript/bundler errors across strict app, node, and worker tsconfigs. |
+| **Capacitor Sync & APK Build** | `npx cap sync android` + `.\gradlew.bat assembleDebug lintDebug` | **PASS** | Compiled `app-debug.apk` targeting API `35` (`minSdkVersion 24`); Android Lint reported `0` errors (`21` non-blocking warnings). |
+| **Wrangler Staging Dry-Run** | `npx wrangler deploy --env staging --dry-run` | **PASS** | Local bundle & binding verification passed (`58.52 KiB` Worker upload, `env.MATCH_ROOMS` + `env.ASSETS`). **Staging Worker NOT deployed yet.** |
+| **Desktop Chromium / `390x844` Web QA** | Browser subagent on `http://127.0.0.1:4173` (`vite preview`) | **PASS (prior to final `BrandLogo`/`MatchResultScreen` copy polish)** | Verified `Replay How-To Guide` Escape focus restoration, Reduced Motion `.reduced-motion`, full manual AI Quick Match -> Defeat Result -> page reload persistence (`Total Matches: 2`), `Leave Active Match?` ConfirmDialog Escape/Abandon flow, zero console errors, and zero horizontal overflow on Challenges/Career/Stats (`390x844`). Caught mobile `"H..."` header truncation & `"1 balls faced"` copy, both patched afterward and rebuilt cleanly. |
+| **Android Emulator Runtime** | Local Windows host (`i5-9400F`) | **BLOCKED / NOT EXECUTED** | `VirtualizationFirmwareEnabled: False` in BIOS; `aehd`/`WinHvPlatform`, `emulator`, and `system-images` absent. |
+| **Android WebView Camera & Nothing Phone (2a)** | Physical device hardware | **PENDING / DEFERRED** | Intentionally deferred by owner; real MediaPipe WebView GPU/CPU init, `getUserMedia`, lighting/gesture accuracy, background camera reacquisition, TalkBack, 200% font scale, and thermal performance are **UNVERIFIED**. |
 
 ---
 
