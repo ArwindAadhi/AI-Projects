@@ -42,4 +42,22 @@ Structured chronological log of repository audits, engineering changes, build/te
   - `lintDebug`: **0 errors**, **20 warnings** (Capacitor template manifest order, default launcher icons, Android 12+ `DataExtractionRules`, outdated dep hints).
   - Emulator check: **Blocked on host** — `Intel(R) Core(TM) i5-9400F` reports `VirtualizationFirmwareEnabled: False` (BIOS VT-x disabled), `aehd`/`WinHvPlatform` drivers are not installed, and `emulator`/`system-images` are absent (`C:` free space `11.92 GB`). Cloud testing (`gcloud` project `agent-cli-course`) does not have Firebase Test Lab (`testing.googleapis.com`) enabled and was not touched to avoid charges/config edits.
   - Physical device test (Nothing Phone (2a)): **PENDING (Deferred by owner)**.
-- **Status:** Stopped at **Approval Gate 2** awaiting owner decision.
+- **Status:** Gate 2 accepted for Phases 3–6 (physical Nothing Phone (2a) testing deferred).
+
+## 2026-12-06 — Phases 3–6: Android Hardening, Onboarding, Versioned Persistence & Multiplayer Connectivity
+- **Phase 3 (Android Foundation):**
+  - Added `src/platform/androidPlatform.ts` unifying `appStateChange` + `visibilitychange` background/foreground lifecycle, Android hardware back button, and `NativeSystem` Capacitor plugin bridge.
+  - Added `android/app/src/main/java/com/handcricket/live/NativeSystemPlugin.java` (`openAppSettings()`) and registered it in `MainActivity.java`.
+  - Fixed AndroidManifest element ordering (`ManifestOrder`) and added `data_extraction_rules.xml` (`DataExtractionRules`).
+  - Added `AppErrorBoundary.tsx`, `ConfirmDialog.tsx`, camera background release/reacquisition in `useCameraGestures.ts`, paused countdown recovery (`Resume Ball`) in `MatchScreen.tsx`, Open App Settings CTA in `CameraPermissionCard.tsx`, and aligned `WASM_CDN_PATH` to `@0.10.35`.
+- **Phase 4 (Onboarding & Calibration UX):**
+  - Added 3-step `OnboardingModal.tsx` (hand cricket basics, 100% on-device camera disclosure + manual fallback, calibrate/quick-start CTA) plus replay control and App Info/Privacy/Support card in `SettingsScreen.tsx`.
+  - Replaced misleading `"% conf"` readout in `PracticeScreen.tsx` with framing guidance and explicit `Session Verification Rate`.
+- **Phase 5 (Versioned Persistence & Recovery):**
+  - Updated `src/types/storage.ts`, `src/storage/localStore.ts`, and `src/storage/indexedDbStore.ts` to `CURRENT_SCHEMA_VERSION = 2` with non-destructive v1->v2 migration, future-schema write lock, corrupt JSON backup, and IndexedDB startup recovery (`recoverAppDataFromIndexedDbIfNeeded()`).
+  - Expanded `src/storage/__tests__/storage.test.ts` (4 tests passing).
+- **Phase 6 (Multiplayer Connectivity, CORS & Sanitization):**
+  - Extracted pure `src/multiplayer/endpoints.ts` (`resolveMultiplayerEndpoints`), updated `MultiplayerClient.ts` (10s HTTP timeout + offline messages + Capacitor native `workers.dev` URLs while preserving same-origin web paths), and fixed `MultiplayerRoomScreen.tsx` invite sharing origin (`getShareableInviteUrl`).
+  - Added explicit allowlisted CORS (`resolveAllowedCorsOrigin` + `OPTIONS` preflight + WebSocket origin guard) in `worker/index.ts` and `sanitizeDisplayName` (`src/utils/sanitize.ts`) across client & `roomEngine.ts`. **NOT deployed to production.**
+  - Added `worker/multiplayer/__tests__/connectivity.test.ts` (3 tests passing).
+- **Status:** Stopped at **Approval Gate 3** awaiting owner review.

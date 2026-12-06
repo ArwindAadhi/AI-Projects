@@ -128,6 +128,8 @@ export interface AnalyticsEvent {
 }
 
 export interface PersistedAppData {
+  schemaVersion: number;
+  onboardingCompleted: boolean;
   profile: PlayerProfile;
   settings: PlayerSettings;
   statistics: PlayerStatistics;

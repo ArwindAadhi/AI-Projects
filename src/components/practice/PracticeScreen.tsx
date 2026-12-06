@@ -405,7 +405,7 @@ export const PracticeScreen: React.FC<PracticeScreenProps> = ({
                   <strong className="text-emerald-300">
                     {smoothed.stableNumber ?? smoothed.currentNumber ?? 'None'}
                   </strong>{' '}
-                  ({Math.round(smoothed.confidence * 100)}% conf)
+                  · {smoothed.framing.message}
                 </div>
               </div>
 
@@ -413,16 +413,16 @@ export const PracticeScreen: React.FC<PracticeScreenProps> = ({
                 type="button"
                 disabled={permissionStatus !== 'GRANTED'}
                 onClick={checkTargetMatch}
-                className="shrink-0 rounded-xl bg-emerald-400 px-4 py-2.5 text-xs font-bold text-navy-950 hover:bg-emerald-300 disabled:opacity-40 transition"
+                className="min-h-[48px] shrink-0 rounded-xl bg-emerald-400 px-4 py-2.5 text-xs font-bold text-navy-950 hover:bg-emerald-300 disabled:opacity-40 transition"
               >
                 Verify &amp; Next
               </button>
             </div>
 
-            {/* Accuracy Summary */}
+            {/* Session Verification Summary */}
             <div>
               <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Accuracy Summary
+                Session Verification Rate
               </div>
               <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5 text-center">
                 {testedEntries.map((e) => {

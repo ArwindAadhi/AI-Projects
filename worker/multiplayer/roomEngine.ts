@@ -20,6 +20,7 @@ import {
   createSuperOverFirstInnings,
   evaluateCompletedPair,
 } from '../../src/engine/superOver';
+import { sanitizeDisplayName } from '../../src/utils/sanitize';
 import {
   ROOM_CONSTANTS,
   type InningsView,
@@ -96,7 +97,7 @@ export function createAuthoritativeRoom(params: {
 }): AuthoritativeRoomState {
   const now = params.now ?? Date.now();
   const config = normalizeRulesConfig({ ...DEFAULT_MATCH_RULES, ...params.config });
-  const cleanName = params.hostName.trim().slice(0, 24) || 'Host';
+  const cleanName = sanitizeDisplayName(params.hostName, 'Host', 24);
 
   return {
     roomCode: params.roomCode.toUpperCase(),
@@ -151,7 +152,7 @@ export function joinAuthoritativeRoom(
   if (room.players.GUEST) {
     return { ok: false, code: 'ROOM_FULL', message: 'This room already has two players.' };
   }
-  const cleanName = guestName.trim().slice(0, 24) || 'Guest';
+  const cleanName = sanitizeDisplayName(guestName, 'Guest', 24);
 
   return {
     ok: true,

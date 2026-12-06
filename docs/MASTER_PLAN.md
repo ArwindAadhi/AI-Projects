@@ -2,7 +2,7 @@
 
 **Last Updated:** 2026-12-06
 **Active Branch:** `chore/android-audit` (isolated from production `master` at `759092f`)
-**Current Phase:** Phase 2 PoC Complete — **STOPPED AT APPROVAL GATE 2**
+**Current Phase:** Phases 3–6 Complete — **STOPPED AT APPROVAL GATE 3**
 
 ---
 
@@ -35,15 +35,15 @@ Transform the existing **Hand Cricket Live** web/PWA and Cloudflare Workers + Du
 |---|---|---|---|
 | **Phase 0** | Repo safety, branch isolation, baseline build & tests | **Completed** | — |
 | **Phase 1** | Technical, backend, feature, data-flow, security & UX audit | **Completed** | Approval Gate 1 (Approved w/ deferred phone) |
-| **Phase 2** | Capacitor Android Proof of Concept (`assembleDebug` + APK audit; emulator/phone deferred/blocked) | **PoC Build Verified** | **Approval Gate 2 (CURRENT)** |
-| **Phase 3** | Android foundation (adapters, permissions, lifecycle, back button) | Pending Gate 2 | — |
-| **Phase 4** | First-launch onboarding, calibration clarity & match pacing | Pending Phase 3 | — |
-| **Phase 5** | Offline classification, SW isolation in Capacitor, IndexedDB/schema versioning | Pending Phase 4 | — |
-| **Phase 6** | Multiplayer CORS, absolute URL config, protocol version, reconnect hardening | Pending Phase 5 | — |
-| **Phase 7** | Accessibility audit (48dp targets, contrast, labels) & native polish | Pending Phase 6 | — |
-| **Phase 8** | Physical device QA matrix (≥6 devices) & gesture recognition benchmark | Pending Phase 7 | — |
-| **Phase 9** | Google Play readiness (API 35+ SDK, signed AAB, Data Safety, store assets) | Pending Phase 8 | Approval Gate 3 (Closed Test) |
-| **Phase 10** | Internal testing, closed beta & release candidate | Pending Gate 3 | Approval Gate 4 (Production) |
+| **Phase 2** | Capacitor Android Proof of Concept (`assembleDebug` + APK audit; emulator/phone deferred/blocked) | **PoC Build Verified** | Approval Gate 2 (Approved w/ deferred phone) |
+| **Phase 3** | Android foundation (adapters, permissions, lifecycle, back button, ErrorBoundary) | **Implemented** | — |
+| **Phase 4** | First-launch onboarding, calibration clarity & Settings compliance info | **Implemented** | — |
+| **Phase 5** | Versioned storage (`schemaVersion = 2`), future-schema lock & IndexedDB recovery | **Implemented** | — |
+| **Phase 6** | Multiplayer absolute API/WS URL config, Worker CORS allowlist & name sanitization | **Implemented (Not Deployed)** | **Approval Gate 3 (CURRENT)** |
+| **Phase 7** | Accessibility audit (48dp targets, contrast, labels) & native polish | Pending Gate 3 | — |
+| **Phase 8** | Physical device QA matrix (≥6 devices) & gesture recognition benchmark | Pending Gate 3 | — |
+| **Phase 9** | Google Play readiness (API 35+ SDK, signed AAB, Data Safety, store assets) | Pending Phase 8 | Closed-Test Gate |
+| **Phase 10** | Internal testing, closed beta & release candidate | Pending Phase 9 | Production Gate |
 
 ---
 

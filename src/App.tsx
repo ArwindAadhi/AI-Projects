@@ -16,7 +16,8 @@ import type {
 import {
   applyCompletedMatchToData,
   createDefaultPersistedData,
-  loadAppData,
+  loadAppDataWithReport,
+  recoverAppDataFromIndexedDbIfNeeded,
   saveAppData,
 } from './storage/localStore';
 import { clearIndexedDbData } from './storage/indexedDbStore';
@@ -28,8 +29,15 @@ import { speechService } from './services/speechService';
 import { hapticsService } from './services/hapticsService';
 import { analyticsService } from './services/analyticsService';
 import { usePwaInstall } from './pwa/usePwaInstall';
+import {
+  exitAndroidApp,
+  subscribeAndroidBackButton,
+} from './platform/androidPlatform';
+import { AppErrorBoundary } from './components/common/AppErrorBoundary';
 import { AppHeader } from './components/common/AppHeader';
+import { ConfirmDialog } from './components/common/ConfirmDialog';
 import { PwaStatusBanner } from './components/common/PwaStatusBanner';
+import { OnboardingModal } from './components/onboarding/OnboardingModal';
 import { HomeScreen } from './components/home/HomeScreen';
 import { MatchSetupScreen } from './components/match/MatchSetupScreen';
 import { MatchScreen } from './components/match/MatchScreen';
@@ -57,7 +65,18 @@ const MultiplayerRoomScreen = lazy(
 );
 
 export const App: React.FC = () => {
-  const [appData, setAppData] = useState<PersistedAppData>(() => loadAppData());
+  const [initialLoadReport] = useState(() => loadAppDataWithReport());
+  const [appData, setAppData] = useState<PersistedAppData>(initialLoadReport.data);
+  const [persistenceNotice, setPersistenceNotice] = useState<string | null>(() => {
+    if (initialLoadReport.futureSchemaDetected) {
+      return 'Newer save data version detected on this device. Local saving is paused so newer progress is never overwritten.';
+    }
+    return null;
+  });
+  const [showOnboarding, setShowOnboarding] = useState<boolean>(
+    () => !initialLoadReport.data.onboardingCompleted
+  );
+  const [pendingLeaveTarget, setPendingLeaveTarget] = useState<AppScreen | 'EXIT_APP' | null>(null);
   const [initialInviteRoom] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     const code = new URLSearchParams(window.location.search).get('room');
@@ -93,8 +112,74 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    saveAppData(appData);
-  }, [appData]);
+    if (initialLoadReport.futureSchemaDetected) return;
+    let active = true;
+    void recoverAppDataFromIndexedDbIfNeeded(appData).then((recovered) => {
+      if (!active || !recovered) return;
+      setAppData(recovered);
+      setShowOnboarding(!recovered.onboardingCompleted);
+      setPersistenceNotice('Restored your saved career and match history from local IndexedDB backup.');
+    });
+    return () => {
+      active = false;
+    };
+    // Run recovery check once on mount against initial state
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    saveAppData(appData, undefined, {
+      skipIfFutureSchemaLocked: initialLoadReport.futureSchemaDetected,
+    });
+  }, [appData, initialLoadReport.futureSchemaDetected]);
+
+  const navigateSafe = useCallback(
+    (next: AppScreen) => {
+      if (next === screen) return;
+      if (screen === 'MATCH' || screen === 'MULTIPLAYER') {
+        setPendingLeaveTarget(next);
+        return;
+      }
+      setScreen(next);
+    },
+    [screen]
+  );
+
+  // Android hardware / gesture back button handler
+  useEffect(() => {
+    return subscribeAndroidBackButton(() => {
+      if (showOnboarding) {
+        setShowOnboarding(false);
+        setAppData((prev) => ({ ...prev, onboardingCompleted: true }));
+        return;
+      }
+      if (pendingLeaveTarget !== null) {
+        setPendingLeaveTarget(null);
+        return;
+      }
+      if (screen === 'MATCH' || screen === 'MULTIPLAYER') {
+        setPendingLeaveTarget('HOME');
+        return;
+      }
+      if (screen === 'MATCH_SETUP') {
+        setScreen('HOME');
+        return;
+      }
+      if (screen !== 'HOME') {
+        setScreen('HOME');
+        return;
+      }
+      void exitAndroidApp();
+    });
+  }, [pendingLeaveTarget, screen, showOnboarding]);
+
+  const completeOnboarding = useCallback((destination?: AppScreen) => {
+    setShowOnboarding(false);
+    setAppData((prev) => ({ ...prev, onboardingCompleted: true }));
+    if (destination) {
+      setScreen(destination);
+    }
+  }, []);
 
   useEffect(() => {
     soundService.configure(appData.settings.soundEnabled, appData.settings.soundVolume);
@@ -288,17 +373,31 @@ export const App: React.FC = () => {
     .join(' ');
 
   return (
-    <div className={rootClasses}>
-      <AppHeader
-        currentScreen={screen}
-        soundEnabled={appData.settings.soundEnabled}
-        onNavigate={(next) => setScreen(next)}
-        onToggleSound={handleToggleSound}
-      />
+    <AppErrorBoundary onReturnHome={() => setScreen('HOME')}>
+      <div className={rootClasses}>
+        <AppHeader
+          currentScreen={screen}
+          soundEnabled={appData.settings.soundEnabled}
+          onNavigate={navigateSafe}
+          onToggleSound={handleToggleSound}
+        />
 
-      <PwaStatusBanner pwa={pwa} />
+        <PwaStatusBanner pwa={pwa} />
 
-      <main className="flex-1">
+        {persistenceNotice && (
+          <div className="bg-amber-500/15 border-b border-amber-400/30 px-4 py-2 text-xs text-amber-200 flex items-center justify-between gap-3">
+            <span>{persistenceNotice}</span>
+            <button
+              type="button"
+              onClick={() => setPersistenceNotice(null)}
+              className="rounded px-2 py-0.5 font-semibold text-amber-100 hover:bg-white/10"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        <main className="flex-1">
         <Suspense
           fallback={
             <div className="mx-auto max-w-4xl px-4 py-12 text-center text-sm text-slate-300">
@@ -427,11 +526,42 @@ export const App: React.FC = () => {
             onUpdateProfile={updateProfile}
             onUpdateSettings={updateSettings}
             onResetStats={handleResetStats}
+            onReplayOnboarding={() => setShowOnboarding(true)}
           />
         )}
         </Suspense>
-      </main>
-    </div>
+        </main>
+
+        <OnboardingModal
+          open={showOnboarding && screen !== 'MULTIPLAYER'}
+          onCalibrateNow={() => completeOnboarding('PRACTICE')}
+          onQuickMatch={() => completeOnboarding('MATCH_SETUP')}
+          onDismiss={() => completeOnboarding()}
+        />
+
+        <ConfirmDialog
+          open={pendingLeaveTarget !== null}
+          title={screen === 'MULTIPLAYER' ? 'Leave Multiplayer Room?' : 'Leave Active Match?'}
+          description={
+            screen === 'MULTIPLAYER'
+              ? 'You will disconnect from the current online room.'
+              : 'Current innings progress in this match will not be saved if you leave now.'
+          }
+          confirmLabel={screen === 'MULTIPLAYER' ? 'Leave Room' : 'Abandon Match'}
+          cancelLabel="Keep Playing"
+          onCancel={() => setPendingLeaveTarget(null)}
+          onConfirm={() => {
+            const target = pendingLeaveTarget;
+            setPendingLeaveTarget(null);
+            if (target === 'EXIT_APP') {
+              void exitAndroidApp();
+            } else if (target) {
+              setScreen(target);
+            }
+          }}
+        />
+      </div>
+    </AppErrorBoundary>
   );
 };
 

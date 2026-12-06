@@ -5,24 +5,26 @@
 
 ---
 
-## 1. Automated Verification Run (Observed in Phase 0 / Phase 2)
+## 1. Automated Verification Run (Observed at Gate 3 — Phases 3–6)
 
 | Check | Command | Outcome | Observed Details |
 |---|---|---|---|
-| Unit & Engine Tests | `npm test` (`vitest run`) | **PASS** | `7` test files passed, `35` tests passed (`7.44s` after `src/main.tsx` SW guard). |
-| Typecheck & Web Build | `npm run build` (`tsc -b && vite build`) | **PASS** | Zero TypeScript or bundler errors; built `dist/` (`1626` modules in `4.06s`). |
-| Android Debug APK Build | `.\gradlew.bat assembleDebug --no-daemon` | **PASS** | Built `android/app/build/outputs/apk/debug/app-debug.apk` (`20.59 MB`) targeting API `35` / minSdk `24` with JDK 17 + Capacitor 6. |
-| Android Lint Check | `.\gradlew.bat lintDebug --no-daemon` | **PASS (0 errors)** | `0` errors, `20` warnings (Manifest element order, default template icons, `DataExtractionRules`, dep hints). |
-| APK Manifest & Asset Inspection | `aapt2.exe dump badging` + ZIP entry check | **PASS** | Verified `com.handcricket.live`, `INTERNET`/`ACCESS_NETWORK_STATE`/`CAMERA`/`VIBRATE`, plus bundled `hand_landmarker.task` (`7635.8 KB`) and WASM files. |
+| Unit, Storage, Worker & CORS Tests | `npm test` (`vitest run`) | **PASS** | `8` test files passed, `41` tests passed (`1.49s`): `engine.test.ts` (12), `vision.test.ts` (12), `ai.test.ts` (3), `progression.test.ts` (3), `storage.test.ts` (4 — incl. v1->v2 migration, future schema lock, corrupt JSON backup), `connectivity.test.ts` (3 — Capacitor native endpoints, CORS allowlist/block, display-name sanitization), `roomEngine.test.ts` (2), `phase1.test.ts` (2). |
+| Typecheck & Web Build | `npm run build` (`tsc -b && vite build`) | **PASS** | Zero TypeScript or bundler errors across `tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.worker.json`; built `dist/` (`1635` modules in `4.11s`). |
+| Capacitor Asset Sync | `npx cap sync android` | **PASS** | Copied `dist/` into `android/app/src/main/assets/public` (`0.335s`); registered `@capacitor/app@6.0.3` + `NativeSystemPlugin`. |
+| Android Debug APK Build | `.\gradlew.bat assembleDebug --no-daemon` | **PASS** | Built `android/app/build/outputs/apk/debug/app-debug.apk` (`20.6 MB`) targeting API `35` / minSdk `24` with JDK 17 + Capacitor 6 (`22s`, `148` tasks). |
+| Android Lint Check | `.\gradlew.bat lintDebug --no-daemon` | **PASS (`0` errors)** | `0` errors, `20` warnings (`ManifestOrder` resolved; `UnusedAttribute` for `dataExtractionRules` <31, `DataExtractionRules`, default template icons, dep hints). |
+| APK Manifest Inspection | `aapt2.exe dump badging` | **PASS** | Verified `com.handcricket.live`, `minSdkVersion:'24'`, `targetSdkVersion:'35'`, and `INTERNET`/`ACCESS_NETWORK_STATE`/`CAMERA`/`VIBRATE`. |
 | Dependency Security | `npm audit --json` | **PASS (Prod) / WARN (Dev)** | `0` runtime production vulnerabilities (pre-Cap baseline); `8` vulnerabilities (`4 moderate`, `1 high`, `3 critical`) reported across dev/build/CLI dependency chain (`tar`, `glob`, `vitest`). |
 
 ---
 
-## 2. Emulator, Cloud & Physical Device QA Status
+## 2. Offline, Emulator & Physical Device QA Status
 
-- **Local Android Emulator Execution:** **BLOCKED ON HOST ENVIRONMENT** — `Intel(R) Core(TM) i5-9400F` reports `VirtualizationFirmwareEnabled: False` (VT-x disabled in BIOS/UEFI), `aehd`/`WinHvPlatform` drivers are not installed, and `emulator`/`system-images` packages are not present in `%LOCALAPPDATA%\Android\Sdk` (`11.92 GB` free on `C:`). Runtime APK installation, app launch, WebView MediaPipe WASM/model execution, simulated camera, permissions, lifecycle, and back-button checks have **NOT** run on an Android OS instance yet.
-- **Cloud Device Lab Evaluation:** Checked `gcloud` read-only (`agent-cli-course` project); `testing.googleapis.com` (Firebase Test Lab) is not enabled and no external services/billing accounts were created. Live hand-tracking gameplay cannot be adequately tested via non-interactive cloud Robo bots anyway.
-- **Physical Android Device QA (Nothing Phone (2a)):** **PENDING / DEFERRED** by owner request. MediaPipe Android WebView compatibility, cold-start latency, GPU/CPU delegate behavior, lighting sensitivity, and thermal behavior remain **UNVERIFIED**.
+- **Offline Persistence & Rule Engine Tests (Automated):** **PASS** — `localStore.ts` (`v1 -> v2` migration, future schema preservation, corrupt JSON backup, display-name sanitization) and AI/Cricket engine suites pass locally in Node with zero network access. Browser live offline UI playback & IndexedDB async recovery inside WebView remain **untested on Android OS**.
+- **Multiplayer CORS & Connectivity (Simulated/Unit):** **PASS** — `worker/index.ts` `fetch()` router verified in `connectivity.test.ts` for `Origin: https://localhost` (allowed `204`/`201`/`200` with CORS headers), untrusted `https://evil.example` (blocked `403`), and control/bidi char sanitization. **Live production deployment NOT performed** per Gate 2 restriction (`master` and live Worker untouched).
+- **Local Android Emulator Execution:** **BLOCKED ON HOST ENVIRONMENT** — `Intel(R) Core(TM) i5-9400F` reports `VirtualizationFirmwareEnabled: False` (VT-x disabled in BIOS/UEFI), `aehd`/`WinHvPlatform` drivers are not installed, and `emulator`/`system-images` packages are absent.
+- **Physical Android Device QA (Nothing Phone (2a)):** **PENDING / DEFERRED** by owner request. Live Android WebView MediaPipe camera recognition, hardware back button, background camera release/reacquisition, Open App Settings intent, and lighting/latency/thermal behavior remain **UNVERIFIED**.
 
 ---
 

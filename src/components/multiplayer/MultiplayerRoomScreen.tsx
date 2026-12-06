@@ -28,6 +28,7 @@ import { DEFAULT_MATCH_RULES } from '../../engine/gameRules';
 import {
   MultiplayerSocketClient,
   createMultiplayerRoom,
+  getShareableInviteUrl,
   joinMultiplayerRoom,
   loadMultiplayerSession,
   saveMultiplayerSession,
@@ -250,7 +251,7 @@ export const MultiplayerRoomScreen: React.FC<MultiplayerRoomScreenProps> = ({
 
   const copyInviteLink = async () => {
     if (!roomState) return;
-    const inviteUrl = `${window.location.origin}/?room=${roomState.roomCode}`;
+    const inviteUrl = getShareableInviteUrl(roomState.roomCode);
     try {
       await navigator.clipboard.writeText(inviteUrl);
       setCopied(true);
@@ -262,7 +263,7 @@ export const MultiplayerRoomScreen: React.FC<MultiplayerRoomScreenProps> = ({
 
   const shareInvite = async () => {
     if (!roomState || !navigator.share) return;
-    const inviteUrl = `${window.location.origin}/?room=${roomState.roomCode}`;
+    const inviteUrl = getShareableInviteUrl(roomState.roomCode);
     try {
       await navigator.share({
         title: 'Hand Cricket Live — Join My Match!',

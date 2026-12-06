@@ -1,5 +1,15 @@
 import type { MatchRulesConfig } from '../../types';
 import type { ClientWsMessage, ServerWsMessage } from '../protocol';
+import {
+  DEFAULT_NATIVE_API_BASE,
+  resolveMultiplayerEndpoints,
+  type ResolvedMultiplayerEndpoints,
+} from '../endpoints';
+import { isNativePlatform } from '../../platform/androidPlatform';
+import { sanitizeDisplayName } from '../../utils/sanitize';
+
+export { DEFAULT_NATIVE_API_BASE, resolveMultiplayerEndpoints, type ResolvedMultiplayerEndpoints };
+const HTTP_TIMEOUT_MS = 10_000;
 
 export interface CreateRoomResponse {
   roomCode: string;
@@ -17,6 +27,29 @@ export interface JoinRoomResponse {
 export interface RoomSession {
   roomCode: string;
   playerToken: string;
+}
+
+function getEndpoints(): ResolvedMultiplayerEndpoints {
+  const envBase =
+    typeof import.meta !== 'undefined' &&
+    import.meta.env &&
+    typeof import.meta.env.VITE_API_BASE_URL === 'string'
+      ? import.meta.env.VITE_API_BASE_URL
+      : '';
+
+  return resolveMultiplayerEndpoints({
+    isNative: isNativePlatform(),
+    configuredApiBase: envBase,
+    windowOrigin: typeof window !== 'undefined' ? window.location.origin : DEFAULT_NATIVE_API_BASE,
+    windowProtocol:
+      typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss:' : 'ws:',
+    windowHost: typeof window !== 'undefined' ? window.location.host : 'localhost',
+  });
+}
+
+export function getShareableInviteUrl(roomCode: string): string {
+  const { shareOrigin } = getEndpoints();
+  return `${shareOrigin}/?room=${encodeURIComponent(roomCode.trim().toUpperCase())}`;
 }
 
 const SESSION_STORAGE_KEY = 'hcl_multiplayer_session_v1';
@@ -47,14 +80,31 @@ export function loadMultiplayerSession(): RoomSession | null {
   }
 }
 
+async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), HTTP_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error('Request timed out. Check your internet connection and retry.');
+    }
+    throw new Error('Could not reach multiplayer server. Verify your connection and try again.');
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 export async function createMultiplayerRoom(params: {
   displayName: string;
   config: MatchRulesConfig;
 }): Promise<CreateRoomResponse> {
-  const res = await fetch('/api/rooms', {
+  const { apiBase } = getEndpoints();
+  const safeName = sanitizeDisplayName(params.displayName, 'Host');
+  const res = await fetchWithTimeout(`${apiBase}/api/rooms`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(params),
+    body: JSON.stringify({ displayName: safeName, config: params.config }),
   });
   const data = (await res.json()) as CreateRoomResponse & { message?: string };
   if (!res.ok) {
@@ -67,11 +117,13 @@ export async function joinMultiplayerRoom(params: {
   roomCode: string;
   displayName: string;
 }): Promise<JoinRoomResponse> {
+  const { apiBase } = getEndpoints();
   const code = params.roomCode.trim().toUpperCase();
-  const res = await fetch(`/api/rooms/${encodeURIComponent(code)}/join`, {
+  const safeName = sanitizeDisplayName(params.displayName, 'Guest');
+  const res = await fetchWithTimeout(`${apiBase}/api/rooms/${encodeURIComponent(code)}/join`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ displayName: params.displayName }),
+    body: JSON.stringify({ displayName: safeName }),
   });
   const data = (await res.json()) as JoinRoomResponse & { message?: string };
   if (!res.ok) {
@@ -109,8 +161,8 @@ export class MultiplayerSocketClient {
 
   private openSocket(): void {
     if (this.manuallyClosed) return;
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const url = `${proto}//${window.location.host}/ws/rooms/${encodeURIComponent(this.roomCode)}?token=${encodeURIComponent(this.token)}`;
+    const { wsBase } = getEndpoints();
+    const url = `${wsBase}/ws/rooms/${encodeURIComponent(this.roomCode)}?token=${encodeURIComponent(this.token)}`;
 
     const ws = new WebSocket(url);
     this.ws = ws;

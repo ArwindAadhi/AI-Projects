@@ -38,6 +38,7 @@ import { soundService } from '../../services/soundService';
 import { speechService } from '../../services/speechService';
 import { hapticsService } from '../../services/hapticsService';
 import { analyticsService } from '../../services/analyticsService';
+import { subscribeAppLifecycle } from '../../platform/androidPlatform';
 import { CameraFeedView } from '../camera/CameraFeedView';
 import { CameraPermissionCard } from '../camera/CameraPermissionCard';
 import { HandIllustration } from '../common/HandIllustration';
@@ -102,6 +103,7 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
   const [autoNextPaused, setAutoNextPaused] = useState(false);
   const [autoNextCancelled, setAutoNextCancelled] = useState(false);
   const [aiRevealSuspense, setAiRevealSuspense] = useState(false);
+  const [ballCountdownPaused, setBallCountdownPaused] = useState(false);
 
   const matchRef = useRef(match);
   matchRef.current = match;
@@ -275,33 +277,15 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
     setCaptionText(`You chose to ${role === 'BAT' ? 'BAT first' : 'BOWL first'}!`);
   };
 
-  // === BALL DELIVERY & COUNTDOWN LOOP ===
-  const deliverNextBall = useCallback(() => {
+  const runBallCountdownSequence = useCallback(() => {
     clearAllTimers();
     const currentMatch = matchRef.current;
     const currentInnings = currentMatch.innings[currentMatch.currentInningsIndex];
-    if (!currentInnings || currentInnings.isComplete) return;
+    if (!currentInnings || !currentMatch.currentBallId) return;
 
-    // 1. AI chooses its number BEFORE countdown / player reveal (strict fairness invariant)
-    const aiRole: CricketRole = currentInnings.battingSide === 'AI' ? 'BAT' : 'BOWL';
-    const aiDecision = chooseAINumber({
-      difficulty: currentMatch.difficulty,
-      aiRole,
-      config: currentMatch.config,
-      currentInnings,
-      allInnings: currentMatch.innings,
-    });
-
-    // 2. Start ball in engine + reset gesture smoother & manual pick
-    const nextMatch = startBall(currentMatch, aiDecision.chosenNumber, aiDecision);
-    setMatch(nextMatch);
+    setBallCountdownPaused(false);
     setManualChoice(null);
     resetForNewBall();
-
-    analyticsService.track('ball_started', {
-      ballId: nextMatch.currentBallId,
-      innings: currentInnings.inningsNumber,
-    });
 
     const stepMs = Math.max(500, Math.min(1200, settings.countdownSpeedMs));
     setAutoNextCancelled(false);
@@ -416,6 +400,69 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
     }, stepMs * 3);
   }, [clearAllTimers, lockAtShow, resetForNewBall, scheduleTimer, settings.countdownSpeedMs]);
 
+  // === BALL DELIVERY & COUNTDOWN LOOP ===
+  const deliverNextBall = useCallback(() => {
+    clearAllTimers();
+    const currentMatch = matchRef.current;
+    const currentInnings = currentMatch.innings[currentMatch.currentInningsIndex];
+    if (!currentInnings || currentInnings.isComplete) return;
+
+    // 1. AI chooses its number BEFORE countdown / player reveal (strict fairness invariant)
+    const aiRole: CricketRole = currentInnings.battingSide === 'AI' ? 'BAT' : 'BOWL';
+    const aiDecision = chooseAINumber({
+      difficulty: currentMatch.difficulty,
+      aiRole,
+      config: currentMatch.config,
+      currentInnings,
+      allInnings: currentMatch.innings,
+    });
+
+    // 2. Start ball in engine
+    const nextMatch = startBall(currentMatch, aiDecision.chosenNumber, aiDecision);
+    matchRef.current = nextMatch;
+    setMatch(nextMatch);
+
+    analyticsService.track('ball_started', {
+      ballId: nextMatch.currentBallId,
+      innings: currentInnings.inningsNumber,
+    });
+
+    runBallCountdownSequence();
+  }, [clearAllTimers, runBallCountdownSequence]);
+
+  // Pause active toss / ball countdown cleanly on background without losing or double-submitting a ball
+  useEffect(() => {
+    return subscribeAppLifecycle({
+      onBackground: () => {
+        const cur = matchRef.current;
+        speechService.cancel();
+        if (cur.lifecycle === 'LOCK_WINDOW') {
+          clearAllTimers();
+          setCountdown(null);
+          setBallCountdownPaused(true);
+          setCaptionText('Paused while app was in background. Tap Resume Ball when ready.');
+        } else if (cur.lifecycle === 'TOSS' && cur.toss.winner === null) {
+          clearAllTimers();
+          setTossCountdown(null);
+          setTossCall(null);
+        }
+      },
+      onForeground: () => {
+        const cur = matchRef.current;
+        const inn = cur.innings[cur.currentInningsIndex];
+        if (cur.lifecycle === 'BALL_RESULT' && inn?.isComplete) {
+          const afterAdvance = advanceAfterBallResult(cur);
+          setMatch(afterAdvance);
+          setAutoAdvanceTimerActive(false);
+        } else if (cur.lifecycle === 'TOSS' && cur.toss.winner === 'AI') {
+          const aiPick = chooseAITossDecision(difficulty);
+          const afterChoice = chooseTossRole(cur, aiPick);
+          setMatch(afterChoice);
+        }
+      },
+    });
+  }, [clearAllTimers, difficulty]);
+
   // Auto-Next Ball countdown (2 -> 1 -> GO) with visibility pause/resume
   useEffect(() => {
     const activeInnings = match.innings[match.currentInningsIndex];
@@ -469,18 +516,17 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
 
     startAutoNextCountdown();
 
-    const handleVisibility = () => {
-      if (document.hidden) {
+    const unsubLifecycle = subscribeAppLifecycle({
+      onBackground: () => {
         clearAutoNextTimers();
         setAutoNextPaused(true);
-      } else {
+      },
+      onForeground: () => {
         startAutoNextCountdown();
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibility);
+      },
+    });
     return () => {
-      document.removeEventListener('visibilitychange', handleVisibility);
+      unsubLifecycle();
       clearAutoNextTimers();
     };
   }, [
@@ -750,17 +796,35 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
                       : '⚾ YOUR TURN TO BOWL'}
                   </div>
 
-                  <div className="mx-auto flex h-36 w-36 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400/25 to-teal-500/15 ring-4 ring-emerald-400 shadow-2xl shadow-emerald-400/25">
-                    <span className="font-display text-6xl font-bold text-white animate-pop-score">
-                      {countdown ?? '3'}
-                    </span>
-                  </div>
+                  {ballCountdownPaused ? (
+                    <div className="space-y-4 py-2">
+                      <p className="text-sm font-semibold text-amber-300">
+                        Match paused while backgrounded.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={runBallCountdownSequence}
+                        className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-emerald-400 px-6 py-3 font-display text-base font-bold text-navy-950 shadow-lg hover:bg-emerald-300 transition"
+                      >
+                        <Play className="h-4 w-4 fill-current" />
+                        Resume Ball
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="mx-auto flex h-36 w-36 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400/25 to-teal-500/15 ring-4 ring-emerald-400 shadow-2xl shadow-emerald-400/25">
+                        <span className="font-display text-6xl font-bold text-white animate-pop-score">
+                          {countdown ?? '3'}
+                        </span>
+                      </div>
 
-                  <p className="text-sm text-slate-300">
-                    {useManualMode
-                      ? 'Select a number button before SHOW!'
-                      : 'Hold your hand gesture steady inside the frame!'}
-                  </p>
+                      <p className="text-sm text-slate-300">
+                        {useManualMode
+                          ? 'Select a number button before SHOW!'
+                          : 'Hold your hand gesture steady inside the frame!'}
+                      </p>
+                    </>
+                  )}
                 </div>
               )}
 

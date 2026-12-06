@@ -2,16 +2,20 @@ import React, { useEffect, useState } from 'react';
 import {
   Camera,
   Eye,
+  HelpCircle,
+  Info,
   Keyboard,
   Palette,
   RotateCcw,
   Settings,
+  ShieldCheck,
   Trash2,
   User,
   Volume2,
 } from 'lucide-react';
 import type { AppTheme, Difficulty, PlayerProfile, PlayerSettings } from '../../types';
 import { THEME_OPTIONS } from '../../styles/themes';
+import { sanitizeDisplayName } from '../../utils/sanitize';
 
 interface SettingsScreenProps {
   profile: PlayerProfile;
@@ -19,6 +23,7 @@ interface SettingsScreenProps {
   onUpdateProfile: (profile: PlayerProfile) => void;
   onUpdateSettings: (settings: PlayerSettings) => void;
   onResetStats: () => void;
+  onReplayOnboarding?: () => void;
 }
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({
@@ -27,6 +32,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onUpdateProfile,
   onUpdateSettings,
   onResetStats,
+  onReplayOnboarding,
 }) => {
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -73,7 +79,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             onChange={(e) =>
               onUpdateProfile({
                 ...profile,
-                displayName: e.target.value || 'Striker',
+                displayName: e.target.value,
+              })
+            }
+            onBlur={(e) =>
+              onUpdateProfile({
+                ...profile,
+                displayName: sanitizeDisplayName(e.target.value, 'Striker'),
               })
             }
             className="w-full sm:w-80 rounded-xl bg-navy-950 px-4 py-2.5 text-sm text-white ring-1 ring-white/15 focus:outline-none focus:ring-2 focus:ring-emerald-400"
@@ -388,6 +400,45 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             className="h-5 w-5 accent-emerald-400"
           />
         </label>
+      </section>
+
+      {/* About, Privacy & Tutorial */}
+      <section className="broadcast-card rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 font-display text-base font-bold text-white uppercase tracking-wider">
+            <Info className="h-4 w-4 text-emerald-400" />
+            Privacy, Support &amp; App Info
+          </h2>
+          <span className="rounded-full bg-white/8 px-3 py-1 font-mono-num text-[11px] font-semibold text-slate-300 ring-1 ring-white/10">
+            Version 0.2.0 (Android PoC)
+          </span>
+        </div>
+
+        <div className="rounded-xl bg-white/5 p-3.5 text-xs text-slate-300 ring-1 ring-white/10 space-y-1.5">
+          <div className="flex items-center gap-2 font-semibold text-emerald-300">
+            <ShieldCheck className="h-4 w-4 shrink-0" />
+            <span>On-Device Camera &amp; Local Storage Disclosure</span>
+          </div>
+          <p className="text-slate-400 leading-relaxed">
+            Camera frames are processed strictly on your device using MediaPipe and are never uploaded. Your stats, challenges, and career progress stay locally on this device; online rooms transmit only your display name, room code, and locked number choices over HTTPS/WSS.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs text-slate-400">
+            Need help? Support inquiries: <span className="text-slate-200 font-medium">support@handcricket.live</span>
+          </div>
+          {onReplayOnboarding && (
+            <button
+              type="button"
+              onClick={onReplayOnboarding}
+              className="min-h-[44px] inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-xs font-bold text-white ring-1 ring-white/15 hover:bg-white/15 transition"
+            >
+              <HelpCircle className="h-4 w-4 text-emerald-400" />
+              Replay How-To Guide
+            </button>
+          )}
+        </div>
       </section>
 
       {/* Data Reset */}

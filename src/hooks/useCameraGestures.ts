@@ -16,6 +16,7 @@ import {
   getOrInitHandLandmarker,
 } from '../vision/handLandmarker';
 import { analyticsService } from '../services/analyticsService';
+import { subscribeAppLifecycle } from '../platform/androidPlatform';
 
 const HAND_CONNECTIONS: Array<[number, number]> = [
   [0, 1], [1, 2], [2, 3], [3, 4],
@@ -74,6 +75,10 @@ export function useCameraGestures(options: UseCameraGesturesOptions) {
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [smoothed, setSmoothed] = useState<SmoothedGestureState>(INITIAL_SMOOTHED);
   const [fps, setFps] = useState<number>(0);
+  const resumeCameraOnForegroundRef = useRef(false);
+  const startingCameraRef = useRef(false);
+  const activeRef = useRef(active);
+  activeRef.current = active;
 
   const stopStreamInternal = useCallback((resetPermission: boolean) => {
     if (streamRef.current) {
@@ -90,6 +95,7 @@ export function useCameraGestures(options: UseCameraGesturesOptions) {
   }, []);
 
   const stopCamera = useCallback(() => {
+    resumeCameraOnForegroundRef.current = false;
     stopStreamInternal(true);
   }, [stopStreamInternal]);
 
@@ -104,6 +110,7 @@ export function useCameraGestures(options: UseCameraGesturesOptions) {
   }, []);
 
   const startCamera = useCallback(async (overrideDeviceId?: string | null) => {
+    if (startingCameraRef.current) return false;
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       setPermissionStatus('UNAVAILABLE');
       setErrorMessage('Camera API is not available in this browser or context (HTTPS/localhost required).');
@@ -111,6 +118,7 @@ export function useCameraGestures(options: UseCameraGesturesOptions) {
       return false;
     }
 
+    startingCameraRef.current = true;
     setPermissionStatus('REQUESTING');
     setErrorMessage(null);
     stopStreamInternal(false);
@@ -130,10 +138,11 @@ export function useCameraGestures(options: UseCameraGesturesOptions) {
       analyticsService.track('camera_permission_result', { status: 'granted' });
       void refreshDevices();
     } catch (err) {
+      resumeCameraOnForegroundRef.current = false;
       const name = err instanceof Error ? err.name : '';
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
         setPermissionStatus('DENIED');
-        setErrorMessage('Camera permission was denied. Allow camera access in your browser site settings or switch to Manual Input.');
+        setErrorMessage('Camera permission was denied. Enable Camera access in Settings or switch to Manual Input.');
         analyticsService.track('camera_permission_result', { status: 'denied' });
       } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') {
         setPermissionStatus('UNAVAILABLE');
@@ -144,6 +153,7 @@ export function useCameraGestures(options: UseCameraGesturesOptions) {
         setErrorMessage('Could not start camera video stream. Another app may be using it.');
         analyticsService.track('camera_permission_result', { status: 'error' });
       }
+      startingCameraRef.current = false;
       return false;
     }
 
@@ -156,7 +166,9 @@ export function useCameraGestures(options: UseCameraGesturesOptions) {
       analyticsService.track('camera_ready');
     } catch {
       setModelLoading(false);
-      setErrorMessage('Hand tracker failed to load. Check your network connection or use Manual Input.');
+      setErrorMessage('Hand tracker model failed to load on device. Check offline assets or use Manual Input.');
+    } finally {
+      startingCameraRef.current = false;
     }
     return true;
   }, [preferredDeviceId, refreshDevices, stopStreamInternal]);
@@ -316,9 +328,27 @@ export function useCameraGestures(options: UseCameraGesturesOptions) {
     };
   }, [active, permissionStatus, modelReady, drawOverlay]);
 
+  // Release camera tracks safely when backgrounded; reacquire cleanly when returning to foreground
+  useEffect(() => {
+    return subscribeAppLifecycle({
+      onBackground: () => {
+        if (streamRef.current) {
+          resumeCameraOnForegroundRef.current = true;
+          stopStreamInternal(false);
+        }
+      },
+      onForeground: () => {
+        if (!activeRef.current || !resumeCameraOnForegroundRef.current) return;
+        resumeCameraOnForegroundRef.current = false;
+        void startCamera();
+      },
+    });
+  }, [startCamera, stopStreamInternal]);
+
   // Cleanup stream on unmount
   useEffect(() => {
     return () => {
+      resumeCameraOnForegroundRef.current = false;
       stopStreamInternal(false);
     };
   }, [stopStreamInternal]);

@@ -11,7 +11,7 @@ const MODEL_CDN_URL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
 const WASM_LOCAL_PATH = '/mediapipe/wasm';
-const WASM_CDN_PATH = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm';
+const WASM_CDN_PATH = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm';
 const MODEL_LOCAL_PATH = '/mediapipe/hand_landmarker.task';
 
 let landmarkerSingleton: HandLandmarker | null = null;

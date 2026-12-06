@@ -24,11 +24,24 @@ import {
   createDefaultCareerState,
 } from '../career/careerData';
 import {
+  loadLatestSnapshotFromIndexedDb,
+  loadMatchHistoryFromIndexedDb,
   saveMatchHistoryToIndexedDb,
   syncAppSnapshotToIndexedDb,
 } from './indexedDbStore';
+import { sanitizeDisplayName } from '../utils/sanitize';
 
+export const CURRENT_SCHEMA_VERSION = 2;
 const STORAGE_KEY = 'hand_cricket_live_v1';
+const BACKUP_CORRUPT_KEY = 'hand_cricket_live_corrupt_backup_v1';
+
+export interface LoadAppDataReport {
+  data: PersistedAppData;
+  migratedFromVersion: number | null;
+  futureSchemaDetected: boolean;
+  recoveredFromBackup: boolean;
+  corruptedRawDetected: boolean;
+}
 
 export function createDefaultProfile(): PlayerProfile {
   return {
@@ -112,6 +125,8 @@ export function createDefaultCalibration(): CalibrationProfile {
 
 export function createDefaultPersistedData(): PersistedAppData {
   return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    onboardingCompleted: false,
     profile: createDefaultProfile(),
     settings: createDefaultSettings(),
     statistics: createDefaultStatistics(),
@@ -120,6 +135,80 @@ export function createDefaultPersistedData(): PersistedAppData {
     dailyChallenges: generateDailyChallenges(),
     progression: createDefaultProgression(),
     career: createDefaultCareerState(),
+  };
+}
+
+export function normalizePersistedPayload(
+  parsed: Partial<PersistedAppData>,
+  defaults: PersistedAppData = createDefaultPersistedData()
+): PersistedAppData {
+  const stats = {
+    ...defaults.statistics,
+    ...parsed.statistics,
+    numberUsageCounts: {
+      ...defaults.statistics.numberUsageCounts,
+      ...(parsed.statistics?.numberUsageCounts ?? {}),
+    },
+  };
+  const matchHistory = Array.isArray(parsed.matchHistory) ? parsed.matchHistory.slice(0, 50) : [];
+  const calibration = {
+    ...defaults.calibration,
+    ...parsed.calibration,
+    testedNumbers: {
+      ...defaults.calibration.testedNumbers,
+      ...(parsed.calibration?.testedNumbers ?? {}),
+    },
+  };
+
+  // Returning players from v1 (unversioned) with any prior activity skip onboarding automatically
+  const hasExistingProgress =
+    stats.totalMatches > 0 ||
+    matchHistory.length > 0 ||
+    calibration.completed ||
+    calibration.skipped ||
+    (parsed.progression?.xp ?? 0) > 0;
+
+  const onboardingCompleted =
+    typeof parsed.onboardingCompleted === 'boolean'
+      ? parsed.onboardingCompleted
+      : hasExistingProgress;
+
+  return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    onboardingCompleted,
+    profile: {
+      ...defaults.profile,
+      ...parsed.profile,
+      displayName: sanitizeDisplayName(parsed.profile?.displayName, defaults.profile.displayName),
+    },
+    settings: {
+      ...defaults.settings,
+      ...parsed.settings,
+      defaultRules: normalizeRulesConfig(parsed.settings?.defaultRules),
+    },
+    statistics: stats,
+    matchHistory,
+    calibration,
+    dailyChallenges: ensureDailyChallengesCurrent(parsed.dailyChallenges),
+    progression: {
+      ...defaults.progression,
+      ...parsed.progression,
+      unlockedHandStyles: parsed.progression?.unlockedHandStyles ?? defaults.progression.unlockedHandStyles,
+      badges: parsed.progression?.badges ?? defaults.progression.badges,
+      claimedRewardIds: parsed.progression?.claimedRewardIds ?? defaults.progression.claimedRewardIds,
+    },
+    career: {
+      ...defaults.career,
+      ...parsed.career,
+      stageStats: {
+        ...defaults.career.stageStats,
+        ...(parsed.career?.stageStats ?? {}),
+      },
+      tournaments: {
+        ...defaults.career.tournaments,
+        ...(parsed.career?.tournaments ?? {}),
+      },
+    },
   };
 }
 
@@ -140,76 +229,146 @@ function getDefaultStorage(): StorageBackend | null {
   return null;
 }
 
-export function loadAppData(storage: StorageBackend | null = getDefaultStorage()): PersistedAppData {
+export function loadAppDataWithReport(
+  storage: StorageBackend | null = getDefaultStorage()
+): LoadAppDataReport {
   const defaults = createDefaultPersistedData();
-  if (!storage) return defaults;
-
-  try {
-    const raw = storage.getItem(STORAGE_KEY);
-    if (!raw) return defaults;
-    const parsed = JSON.parse(raw) as Partial<PersistedAppData>;
-
+  if (!storage) {
     return {
-      profile: { ...defaults.profile, ...parsed.profile },
-      settings: {
-        ...defaults.settings,
-        ...parsed.settings,
-        defaultRules: normalizeRulesConfig(parsed.settings?.defaultRules),
-      },
-      statistics: {
-        ...defaults.statistics,
-        ...parsed.statistics,
-        numberUsageCounts: {
-          ...defaults.statistics.numberUsageCounts,
-          ...(parsed.statistics?.numberUsageCounts ?? {}),
-        },
-      },
-      matchHistory: Array.isArray(parsed.matchHistory) ? parsed.matchHistory.slice(0, 50) : [],
-      calibration: {
-        ...defaults.calibration,
-        ...parsed.calibration,
-        testedNumbers: {
-          ...defaults.calibration.testedNumbers,
-          ...(parsed.calibration?.testedNumbers ?? {}),
-        },
-      },
-      dailyChallenges: ensureDailyChallengesCurrent(parsed.dailyChallenges),
-      progression: {
-        ...defaults.progression,
-        ...parsed.progression,
-        unlockedHandStyles: parsed.progression?.unlockedHandStyles ?? defaults.progression.unlockedHandStyles,
-        badges: parsed.progression?.badges ?? defaults.progression.badges,
-        claimedRewardIds: parsed.progression?.claimedRewardIds ?? defaults.progression.claimedRewardIds,
-      },
-      career: {
-        ...defaults.career,
-        ...parsed.career,
-        stageStats: {
-          ...defaults.career.stageStats,
-          ...(parsed.career?.stageStats ?? {}),
-        },
-        tournaments: {
-          ...defaults.career.tournaments,
-          ...(parsed.career?.tournaments ?? {}),
-        },
-      },
+      data: defaults,
+      migratedFromVersion: null,
+      futureSchemaDetected: false,
+      recoveredFromBackup: false,
+      corruptedRawDetected: false,
+    };
+  }
+
+  let raw: string | null = null;
+  try {
+    raw = storage.getItem(STORAGE_KEY);
+    if (!raw) {
+      return {
+        data: defaults,
+        migratedFromVersion: null,
+        futureSchemaDetected: false,
+        recoveredFromBackup: false,
+        corruptedRawDetected: false,
+      };
+    }
+
+    const parsed = JSON.parse(raw) as Partial<PersistedAppData> | null;
+    if (!parsed || typeof parsed !== 'object') {
+      throw new Error('Invalid persisted root payload');
+    }
+
+    const rawVersion = typeof parsed.schemaVersion === 'number' ? parsed.schemaVersion : 1;
+
+    // Protect player progress against overwriting data written by a newer app build
+    if (rawVersion > CURRENT_SCHEMA_VERSION) {
+      return {
+        data: { ...defaults, onboardingCompleted: true },
+        migratedFromVersion: null,
+        futureSchemaDetected: true,
+        recoveredFromBackup: false,
+        corruptedRawDetected: false,
+      };
+    }
+
+    const normalized = normalizePersistedPayload(parsed, defaults);
+    return {
+      data: normalized,
+      migratedFromVersion: rawVersion < CURRENT_SCHEMA_VERSION ? rawVersion : null,
+      futureSchemaDetected: false,
+      recoveredFromBackup: false,
+      corruptedRawDetected: false,
     };
   } catch {
-    return defaults;
+    if (raw) {
+      try {
+        storage.setItem(BACKUP_CORRUPT_KEY, raw);
+      } catch {
+        // Ignore quota errors
+      }
+    }
+    return {
+      data: defaults,
+      migratedFromVersion: null,
+      futureSchemaDetected: false,
+      recoveredFromBackup: false,
+      corruptedRawDetected: Boolean(raw),
+    };
   }
+}
+
+export function loadAppData(storage: StorageBackend | null = getDefaultStorage()): PersistedAppData {
+  return loadAppDataWithReport(storage).data;
 }
 
 export function saveAppData(
   data: PersistedAppData,
-  storage: StorageBackend | null = getDefaultStorage()
+  storage: StorageBackend | null = getDefaultStorage(),
+  options: { skipIfFutureSchemaLocked?: boolean } = {}
 ): void {
-  if (!storage) return;
+  if (!storage || options.skipIfFutureSchemaLocked) return;
+  const payload: PersistedAppData = {
+    ...data,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+  };
   try {
-    storage.setItem(STORAGE_KEY, JSON.stringify(data));
-    void syncAppSnapshotToIndexedDb(data);
+    // Write to backup/primary safely without throwing
+    storage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    void syncAppSnapshotToIndexedDb(payload);
   } catch {
     // Ignore quota errors gracefully
   }
+}
+
+function scoreProgressWeight(data: PersistedAppData): number {
+  return (
+    data.statistics.totalMatches * 100 +
+    data.matchHistory.length * 25 +
+    data.progression.xp +
+    (data.calibration.completed ? 10 : 0)
+  );
+}
+
+/**
+ * Attempts non-destructive recovery from IndexedDB when primary LocalStorage
+ * was cleared or corrupted while IndexedDB still holds valid player history.
+ */
+export async function recoverAppDataFromIndexedDbIfNeeded(
+  current: PersistedAppData
+): Promise<PersistedAppData | null> {
+  const currentWeight = scoreProgressWeight(current);
+  if (currentWeight > 0) return null;
+
+  const [snapshot, idbMatches] = await Promise.all([
+    loadLatestSnapshotFromIndexedDb(),
+    loadMatchHistoryFromIndexedDb(50),
+  ]);
+
+  if (snapshot) {
+    const rawVersion = typeof snapshot.schemaVersion === 'number' ? snapshot.schemaVersion : 1;
+    if (rawVersion > CURRENT_SCHEMA_VERSION) {
+      return null;
+    }
+    const candidate = normalizePersistedPayload(snapshot);
+    if (candidate.matchHistory.length === 0 && idbMatches.length > 0) {
+      candidate.matchHistory = idbMatches;
+    }
+    if (scoreProgressWeight(candidate) > currentWeight) {
+      return candidate;
+    }
+  } else if (idbMatches.length > 0) {
+    return {
+      ...current,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      onboardingCompleted: true,
+      matchHistory: idbMatches,
+    };
+  }
+
+  return null;
 }
 
 export interface RecordMatchStatsInput {

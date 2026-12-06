@@ -5,6 +5,12 @@ const DB_VERSION = 1;
 const STORE_MATCHES = 'matches';
 const STORE_SNAPSHOT = 'snapshot';
 
+interface SnapshotRow {
+  id: string;
+  updatedAt: number;
+  data: Partial<PersistedAppData>;
+}
+
 function openDb(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === 'undefined') {
     return Promise.resolve(null);
@@ -57,6 +63,43 @@ export async function syncAppSnapshotToIndexedDb(data: PersistedAppData): Promis
       tx.onerror = () => resolve();
     } catch {
       resolve();
+    }
+  });
+}
+
+export async function loadLatestSnapshotFromIndexedDb(): Promise<Partial<PersistedAppData> | null> {
+  const db = await openDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_SNAPSHOT, 'readonly');
+      const req = tx.objectStore(STORE_SNAPSHOT).get('latest');
+      req.onsuccess = () => {
+        const row = req.result as SnapshotRow | undefined;
+        resolve(row?.data ?? null);
+      };
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+export async function loadMatchHistoryFromIndexedDb(limit = 50): Promise<MatchHistoryRecord[]> {
+  const db = await openDb();
+  if (!db) return [];
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_MATCHES, 'readonly');
+      const req = tx.objectStore(STORE_MATCHES).getAll();
+      req.onsuccess = () => {
+        const list = Array.isArray(req.result) ? (req.result as MatchHistoryRecord[]) : [];
+        list.sort((a, b) => (b.playedAt ?? 0) - (a.playedAt ?? 0));
+        resolve(list.slice(0, limit));
+      };
+      req.onerror = () => resolve([]);
+    } catch {
+      resolve([]);
     }
   });
 }

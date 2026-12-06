@@ -1,6 +1,7 @@
 import React from 'react';
-import { Camera, Keyboard, Lock, RefreshCw, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { Camera, Keyboard, Lock, RefreshCw, Settings, ShieldCheck, TriangleAlert } from 'lucide-react';
 import type { CameraPermissionStatus } from '../../types';
+import { isNativeAndroid, openAppSystemSettings } from '../../platform/androidPlatform';
 
 interface CameraPermissionCardProps {
   status: CameraPermissionStatus;
@@ -56,16 +57,30 @@ export const CameraPermissionCard: React.FC<CameraPermissionCardProps> = ({
 
       {status === 'DENIED' && (
         <div className="mt-3 rounded-xl bg-amber-500/10 px-4 py-2.5 text-left text-xs text-amber-200 ring-1 ring-amber-400/30">
-          To re-enable camera access, click the camera/lock icon in your browser&apos;s address bar, set Camera to <strong>Allow</strong>, then click Retry Camera below.
+          {isNativeAndroid()
+            ? 'Camera access is blocked. Open App Settings → Permissions → Camera to allow it, then return and tap Retry Camera — or play using Manual Input below.'
+            : 'To re-enable camera access, click the camera/lock icon in your browser\'s address bar, set Camera to Allow, then click Retry Camera below.'}
         </div>
       )}
 
       <div className="mt-5 flex flex-col sm:flex-row gap-3 justify-center">
+        {status === 'DENIED' && isNativeAndroid() && (
+          <button
+            type="button"
+            onClick={() => {
+              void openAppSystemSettings();
+            }}
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-navy-950 shadow-lg hover:bg-amber-300 active:scale-[0.98] transition"
+          >
+            <Settings className="h-4 w-4" />
+            Open App Settings
+          </button>
+        )}
         <button
           type="button"
           onClick={onRequestCamera}
           disabled={status === 'REQUESTING'}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-navy-950 shadow-lg shadow-emerald-400/20 hover:bg-emerald-300 active:scale-[0.98] disabled:opacity-50 transition"
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 py-3 text-sm font-bold text-navy-950 shadow-lg shadow-emerald-400/20 hover:bg-emerald-300 active:scale-[0.98] disabled:opacity-50 transition"
         >
           {isDeniedOrError ? (
             <>
