@@ -2,7 +2,7 @@
 
 **Last Updated:** 2026-12-06
 **Active Branch:** `chore/android-audit` (isolated from production `master` at `759092f`)
-**Current Phase:** Phase 1 Complete — **STOPPED AT APPROVAL GATE 1**
+**Current Phase:** Phase 2 PoC Complete — **STOPPED AT APPROVAL GATE 2**
 
 ---
 
@@ -34,8 +34,8 @@ Transform the existing **Hand Cricket Live** web/PWA and Cloudflare Workers + Du
 | Phase | Scope | Status | Gate |
 |---|---|---|---|
 | **Phase 0** | Repo safety, branch isolation, baseline build & tests | **Completed** | — |
-| **Phase 1** | Technical, backend, feature, data-flow, security & UX audit | **Completed** | **Approval Gate 1 (CURRENT)** |
-| **Phase 2** | Capacitor Android Proof of Concept (physical low/mid-range devices) | Pending Gate 1 | Approval Gate 2 |
+| **Phase 1** | Technical, backend, feature, data-flow, security & UX audit | **Completed** | Approval Gate 1 (Approved w/ deferred phone) |
+| **Phase 2** | Capacitor Android Proof of Concept (`assembleDebug` + APK audit; emulator/phone deferred/blocked) | **PoC Build Verified** | **Approval Gate 2 (CURRENT)** |
 | **Phase 3** | Android foundation (adapters, permissions, lifecycle, back button) | Pending Gate 2 | — |
 | **Phase 4** | First-launch onboarding, calibration clarity & match pacing | Pending Phase 3 | — |
 | **Phase 5** | Offline classification, SW isolation in Capacitor, IndexedDB/schema versioning | Pending Phase 4 | — |

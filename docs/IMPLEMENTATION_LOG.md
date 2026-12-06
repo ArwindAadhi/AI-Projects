@@ -27,4 +27,19 @@ Structured chronological log of repository audits, engineering changes, build/te
   - `QA_RESULTS.md`
   - `IMPLEMENTATION_LOG.md`
   - `RELEASE_CHECKLIST.md`
-- **Status:** Paused at **Approval Gate 1 (Audit Acceptance)** awaiting owner review and decisions.
+- **Status:** Gate 1 accepted with **Physical Device Testing Deferred** (Nothing Phone (2a) not connected).
+
+## 2026-12-06 — Phase 2: Capacitor Android Proof of Concept (`assembleDebug` + Static/Lint Verification)
+- **Toolchain & Capacitor Integration:**
+  - Verified host JDK is `jdk-17` (`17.0.12`); Capacitor 7 failed with `error: invalid source release: 21`, so aligned PoC on Capacitor 6 (`@capacitor/core@^6.2.4`, `@capacitor/android@^6.2.4`, `@capacitor/app@^6.0.2`, `@capacitor/cli@^6.2.4`) while targeting `compileSdkVersion = 35` and `targetSdkVersion = 35` (`minSdkVersion = 24`).
+  - Added `capacitor.config.ts` (`appId: "com.handcricket.live"`, `webDir: "dist"`, `androidScheme: "https"`, `cleartext: false`).
+  - Updated `src/main.tsx` to skip Service Worker registration when `Capacitor.isNativePlatform()` is true (`DEF-004` partial mitigation).
+  - Installed `platforms;android-35` and `build-tools;35.0.0` via `sdkmanager.bat`.
+  - Updated `AndroidManifest.xml` (`CAMERA`, `INTERNET`, `ACCESS_NETWORK_STATE`, `VIBRATE`, optional camera `<uses-feature>`, `allowBackup="false"`, `networkSecurityConfig`) and created `android/app/src/main/res/xml/network_security_config.xml`.
+- **Verification:**
+  - `.\gradlew.bat assembleDebug lintDebug --no-daemon`: **BUILD SUCCESSFUL** (`148 actionable tasks`), generated `android/app/build/outputs/apk/debug/app-debug.apk` (`20.59 MB`).
+  - `aapt2 dump badging` & ZIP inspection confirmed `targetSdkVersion='35'`, `minSdkVersion='24'`, `CAMERA` permission, and all packaged `assets/public/mediapipe/` model + WASM files.
+  - `lintDebug`: **0 errors**, **20 warnings** (Capacitor template manifest order, default launcher icons, Android 12+ `DataExtractionRules`, outdated dep hints).
+  - Emulator check: **Blocked on host** — `Intel(R) Core(TM) i5-9400F` reports `VirtualizationFirmwareEnabled: False` (BIOS VT-x disabled), `aehd`/`WinHvPlatform` drivers are not installed, and `emulator`/`system-images` are absent (`C:` free space `11.92 GB`). Cloud testing (`gcloud` project `agent-cli-course`) does not have Firebase Test Lab (`testing.googleapis.com`) enabled and was not touched to avoid charges/config edits.
+  - Physical device test (Nothing Phone (2a)): **PENDING (Deferred by owner)**.
+- **Status:** Stopped at **Approval Gate 2** awaiting owner decision.

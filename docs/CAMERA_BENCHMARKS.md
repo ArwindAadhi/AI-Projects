@@ -1,7 +1,7 @@
 # Camera & MediaPipe Recognition Benchmarks
 
-**Status:** Not yet measured on physical Android devices (Phase 2 PoC & Phase 8 pending)  
-**Verified Baseline:** Automated gesture-classifier unit tests pass on Node (`src/vision/__tests__/vision.test.ts`: 12 tests), verifying geometric finger-extension classification and smoothing math with synthetic landmarks. Live camera accuracy, thermal behavior, and latency on physical Android hardware are **Unknown** until Phase 2/8 device runs.
+**Status:** **PENDING — MediaPipe Android compatibility is NOT yet verified**  
+**Verified Baseline:** Automated gesture-classifier unit tests pass on Node (`src/vision/__tests__/vision.test.ts`: 12 tests) and `app-debug.apk` bundles `hand_landmarker.task` (`7635.8 KB`) and WASM files (`assets/public/mediapipe/wasm/*`). However, runtime MediaPipe initialization, WebGL/WASM delegate behavior, simulated emulator camera, and physical camera latency/lighting/thermal behavior have **NOT** been verified on Android yet (host BIOS VT-x is disabled for local emulator, and Nothing Phone (2a) testing is deferred).
 
 ---
 
