@@ -27,5 +27,29 @@
     "traces": {
       "enabled": true
     }
+  },
+  "env": {
+    "staging": {
+      "name": "hand-cricket-live-staging",
+      "assets": {
+        "directory": "./dist",
+        "not_found_handling": "single-page-application",
+        "binding": "ASSETS"
+      },
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "MATCH_ROOMS",
+            "class_name": "MatchRoomDO"
+          }
+        ]
+      },
+      "observability": {
+        "enabled": true,
+        "traces": {
+          "enabled": true
+        }
+      }
+    }
   }
 }

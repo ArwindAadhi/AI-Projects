@@ -203,6 +203,12 @@ export const App: React.FC = () => {
     document.documentElement.dataset.theme = appData.settings.theme ?? 'NIGHT_STADIUM';
   }, [appData.settings.theme]);
 
+  useEffect(() => {
+    document.documentElement.dataset.highContrast = appData.settings.highContrast
+      ? 'true'
+      : 'false';
+  }, [appData.settings.highContrast]);
+
   const handleSelectTheme = useCallback((theme: AppTheme) => {
     analyticsService.track('settings_changed', { theme });
     setAppData((prev) => ({
@@ -367,7 +373,6 @@ export const App: React.FC = () => {
   const rootClasses = [
     'min-h-dvh flex flex-col',
     appData.settings.reducedMotion ? 'reduced-motion' : '',
-    appData.settings.highContrast ? 'contrast-125' : '',
   ]
     .filter(Boolean)
     .join(' ');

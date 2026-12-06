@@ -71,7 +71,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <button
                 type="button"
                 onClick={onQuickStart}
-                className="inline-flex items-center gap-2.5 rounded-2xl bg-emerald-400 px-6 py-3.5 font-display text-base font-bold tracking-wide text-navy-950 shadow-xl shadow-emerald-400/25 hover:bg-emerald-300 active:scale-[0.98] transition"
+                className="min-h-[48px] inline-flex items-center gap-2.5 rounded-2xl bg-emerald-400 px-6 py-3.5 font-display text-base font-bold tracking-wide text-navy-950 shadow-xl shadow-emerald-400/25 hover:bg-emerald-300 active:scale-[0.98] transition"
               >
                 <Play className="h-5 w-5 fill-current" />
                 PLAY NOW
@@ -80,7 +80,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('MULTIPLAYER')}
-                className="inline-flex items-center gap-2 rounded-2xl bg-sky-400/15 px-5 py-3.5 text-sm font-bold text-sky-200 ring-1 ring-sky-400/45 hover:bg-sky-400/25 active:scale-[0.98] transition"
+                className="min-h-[48px] inline-flex items-center gap-2 rounded-2xl bg-sky-400/15 px-5 py-3.5 text-sm font-bold text-sky-200 ring-1 ring-sky-400/45 hover:bg-sky-400/25 active:scale-[0.98] transition"
               >
                 <Users className="h-4 w-4 text-sky-300" />
                 Play With Friends
@@ -89,7 +89,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('PRACTICE')}
-                className="inline-flex items-center gap-2 rounded-2xl bg-white/8 px-5 py-3.5 text-sm font-semibold text-white ring-1 ring-white/15 hover:bg-white/15 active:scale-[0.98] transition"
+                className="min-h-[48px] inline-flex items-center gap-2 rounded-2xl bg-white/8 px-5 py-3.5 text-sm font-semibold text-white ring-1 ring-white/15 hover:bg-white/15 active:scale-[0.98] transition"
               >
                 <Camera className="h-4 w-4 text-emerald-400" />
                 Practice &amp; Calibration

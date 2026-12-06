@@ -60,4 +60,17 @@ Structured chronological log of repository audits, engineering changes, build/te
   - Extracted pure `src/multiplayer/endpoints.ts` (`resolveMultiplayerEndpoints`), updated `MultiplayerClient.ts` (10s HTTP timeout + offline messages + Capacitor native `workers.dev` URLs while preserving same-origin web paths), and fixed `MultiplayerRoomScreen.tsx` invite sharing origin (`getShareableInviteUrl`).
   - Added explicit allowlisted CORS (`resolveAllowedCorsOrigin` + `OPTIONS` preflight + WebSocket origin guard) in `worker/index.ts` and `sanitizeDisplayName` (`src/utils/sanitize.ts`) across client & `roomEngine.ts`. **NOT deployed to production.**
   - Added `worker/multiplayer/__tests__/connectivity.test.ts` (3 tests passing).
-- **Status:** Stopped at **Approval Gate 3** awaiting owner review.
+- **Status:** Gate 3 accepted with separate staging Worker decision and unresolved `SEC-001/002/004/006` tracking.
+
+## 2026-12-06 — Phase 7: Accessibility Polish, Custom Android Icons & Staging Config
+- **Custom Adaptive, Monochrome & Legacy Icons + Splash Theme (`android/app/src/main/res/`):**
+  - Replaced default Capacitor robot icons with Hand Cricket Live night-stadium gradient background (`ic_launcher_background.xml`), safe-zone centered pitch badge + stumps + hand + beacon foreground (`ic_launcher_foreground.xml`), Android 13+ monochrome vector (`ic_launcher_monochrome.xml`), and density-scaled `ic_launcher.png` / inset `ic_launcher_round.png` (`48–192px`).
+  - Added `values/colors.xml`, dark stadium splash screens (`drawable/splash.png` & port/land buckets), and styled `statusBarColor`/`navigationBarColor` `#070C18` in `values/styles.xml`.
+- **Accessibility, Safe Areas & Reduced-Motion Polish:**
+  - Added `pt-[env(safe-area-inset-top)]`, `min-h-[44px]`/`h-11 w-11` mobile targets, and `aria-current="page"` in `AppHeader.tsx`; `min-h-[48px]` touch targets on `HomeScreen.tsx` & `MatchScreen.tsx`; `aria-live="polite"` commentary in `MatchScreen.tsx`.
+  - Replaced CSS root `contrast-125` filter with `html[data-high-contrast="true"]` card border and text contrast tokens in `src/styles/index.css` so camera video is unaffected; added `:focus-visible`, `overflow-x: hidden`, and `animate-ping` in `prefers-reduced-motion`.
+- **Staging Configuration & Compliance Register:**
+  - Added separate `env.staging` (`hand-cricket-live-staging`) in `wrangler.jsonc`, `.env.staging.example`, and `deploy:staging` script (NOT deployed to Cloudflare).
+  - Updated `SettingsScreen.tsx` so `support@handcricket.live` and Privacy Policy URL are explicitly labeled as pending owner confirmation.
+  - Updated `docs/SECURITY_AUDIT.md` keeping `SEC-001`, `SEC-002`, `SEC-004`, `SEC-006` open with pre-production `SEC-001` WebSocket auth assessment.
+- **Status:** Stopped at **Approval Gate 4** awaiting owner review.

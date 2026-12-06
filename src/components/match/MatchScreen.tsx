@@ -922,7 +922,10 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
                     </div>
 
                     {/* Commentary */}
-                    <p className="text-base sm:text-lg font-semibold text-white">
+                    <p
+                      aria-live="polite"
+                      className="text-base sm:text-lg font-semibold text-white"
+                    >
                       {lastRes.commentary}
                     </p>
 
@@ -931,7 +934,7 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
                       <div className="flex flex-wrap items-center justify-center gap-3">
                         {settings.autoNextBall && !autoNextCancelled ? (
                           <>
-                            <div className="inline-flex items-center gap-2.5 rounded-2xl bg-emerald-400/15 px-5 py-3 ring-1 ring-emerald-400/50">
+                            <div className="inline-flex min-h-[48px] items-center gap-2.5 rounded-2xl bg-emerald-400/15 px-5 py-3 ring-1 ring-emerald-400/50">
                               <span className="text-xs font-bold uppercase tracking-wider text-emerald-200">
                                 {autoNextPaused ? 'Auto-Next Paused' : 'Next Ball in'}
                               </span>
@@ -945,14 +948,14 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({
                                 clearAutoNextTimers();
                                 setAutoNextCancelled(true);
                               }}
-                              className="rounded-2xl bg-white/8 px-4 py-3 text-xs font-bold text-slate-200 ring-1 ring-white/15 hover:bg-white/15 transition"
+                              className="min-h-[48px] rounded-2xl bg-white/8 px-4 py-3 text-xs font-bold text-slate-200 ring-1 ring-white/15 hover:bg-white/15 transition"
                             >
                               Cancel Auto-Next
                             </button>
                             <button
                               type="button"
                               onClick={deliverNextBall}
-                              className="inline-flex items-center gap-1.5 rounded-2xl bg-emerald-400 px-5 py-3 font-display text-sm font-bold text-navy-950 hover:bg-emerald-300 transition"
+                              className="min-h-[48px] inline-flex items-center gap-1.5 rounded-2xl bg-emerald-400 px-5 py-3 font-display text-sm font-bold text-navy-950 hover:bg-emerald-300 transition"
                             >
                               GO NOW
                               <ArrowRight className="h-4 w-4" />

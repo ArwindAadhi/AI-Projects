@@ -425,14 +425,20 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-slate-400">
-            Need help? Support inquiries: <span className="text-slate-200 font-medium">support@handcricket.live</span>
+          <div className="text-xs text-slate-400 space-y-1">
+            <div>
+              Support contact: <span className="text-amber-300 font-medium">Pending owner confirmation</span>{' '}
+              <span className="text-slate-500">(placeholder: support@handcricket.live)</span>
+            </div>
+            <div>
+              Privacy Policy URL: <span className="text-amber-300 font-medium">Pending hosted URL before Play Store release</span>
+            </div>
           </div>
           {onReplayOnboarding && (
             <button
               type="button"
               onClick={onReplayOnboarding}
-              className="min-h-[44px] inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-xs font-bold text-white ring-1 ring-white/15 hover:bg-white/15 transition"
+              className="min-h-[48px] inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-xs font-bold text-white ring-1 ring-white/15 hover:bg-white/15 transition"
             >
               <HelpCircle className="h-4 w-4 text-emerald-400" />
               Replay How-To Guide

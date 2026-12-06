@@ -2,7 +2,7 @@
 
 **Last Updated:** 2026-12-06
 **Active Branch:** `chore/android-audit` (isolated from production `master` at `759092f`)
-**Current Phase:** Phases 3–6 Complete — **STOPPED AT APPROVAL GATE 3**
+**Current Phase:** Phase 7 Complete — **STOPPED AT APPROVAL GATE 4**
 
 ---
 
@@ -39,9 +39,9 @@ Transform the existing **Hand Cricket Live** web/PWA and Cloudflare Workers + Du
 | **Phase 3** | Android foundation (adapters, permissions, lifecycle, back button, ErrorBoundary) | **Implemented** | — |
 | **Phase 4** | First-launch onboarding, calibration clarity & Settings compliance info | **Implemented** | — |
 | **Phase 5** | Versioned storage (`schemaVersion = 2`), future-schema lock & IndexedDB recovery | **Implemented** | — |
-| **Phase 6** | Multiplayer absolute API/WS URL config, Worker CORS allowlist & name sanitization | **Implemented (Not Deployed)** | **Approval Gate 3 (CURRENT)** |
-| **Phase 7** | Accessibility audit (48dp targets, contrast, labels) & native polish | Pending Gate 3 | — |
-| **Phase 8** | Physical device QA matrix (≥6 devices) & gesture recognition benchmark | Pending Gate 3 | — |
+| **Phase 6** | Multiplayer absolute API/WS URL config, Worker CORS allowlist & name sanitization | **Implemented (Not Deployed)** | Approval Gate 3 (Approved w/ staging decision) |
+| **Phase 7** | Accessibility audit, safe areas, custom adaptive/monochrome icons & staging config | **Implemented** | **Approval Gate 4 (CURRENT)** |
+| **Phase 8** | Physical device QA matrix (Nothing Phone (2a) + devices) & staging verification | Pending Gate 4 | — |
 | **Phase 9** | Google Play readiness (API 35+ SDK, signed AAB, Data Safety, store assets) | Pending Phase 8 | Closed-Test Gate |
 | **Phase 10** | Internal testing, closed beta & release candidate | Pending Phase 9 | Production Gate |
 

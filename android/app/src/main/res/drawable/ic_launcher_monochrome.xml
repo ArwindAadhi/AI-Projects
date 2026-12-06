@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Monochrome silhouette for Android 13+ Material You themed icons -->
+    <path
+        android:pathData="M41.5,35 C41.5,33.9 42.4,33 43.5,33 C44.6,33 45.5,33.9 45.5,35 L45.5,69 C45.5,70.1 44.6,71 43.5,71 C42.4,71 41.5,70.1 41.5,69 Z"
+        android:fillColor="#88FFFFFF" />
+    <path
+        android:pathData="M62.5,35 C62.5,33.9 63.4,33 64.5,33 C65.6,33 66.5,33.9 66.5,35 L66.5,69 C66.5,70.1 65.6,71 64.5,71 C63.4,71 62.5,70.1 62.5,69 Z"
+        android:fillColor="#88FFFFFF" />
+    <path
+        android:pathData="M45.5,34 C45.5,32.1 47.0,30.6 48.9,30.6 C50.8,30.6 52.3,32.1 52.3,34 L52.3,53 L45.5,53 Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M54.2,31.5 C54.2,29.6 55.7,28.1 57.6,28.1 C59.5,28.1 61.0,29.6 61.0,31.5 L61.0,53 L54.2,53 Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M47.5,50.5 L60.5,50.5 Q65.5,50.5 65.5,55.5 L65.5,64.5 Q65.5,70.5 59.5,70.5 L49.0,70.5 Q43.5,70.5 43.5,64.5 L43.5,55.5 Q43.5,50.5 47.5,50.5 Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M37.5,57.5 C35.8,57.5 34.4,58.9 34.4,60.6 C34.4,62.3 35.8,63.7 37.5,63.7 L45.5,63.7 L45.5,57.5 Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M73.5,34.5m-5.5,0a5.5,5.5 0,1 1,11 0a5.5,5.5 0,1 1,-11 0"
+        android:fillColor="#FFFFFF" />
+</vector>

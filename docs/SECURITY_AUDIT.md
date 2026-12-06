@@ -17,32 +17,36 @@
 
 ---
 
-## 2. Identified Security & Privacy Risks
+## 2. Identified Security & Privacy Risks (Unresolved / Tracking Register)
 
-### `SEC-001` (Medium) — WebSocket Auth Token Passed in URL Query Parameter
-- **Location:** `src/multiplayer/client/MultiplayerClient.ts:113`, `worker/durable-objects/MatchRoomDO.ts:227`
+### `SEC-001` (Medium — **UNRESOLVED**) — WebSocket Auth Token Passed in URL Query Parameter
+- **Location:** `src/multiplayer/client/MultiplayerClient.ts`, `worker/durable-objects/MatchRoomDO.ts`
 - **Finding:** `playerToken` is passed as `?token=...` on the WebSocket URL, which can be recorded in HTTP/observability trace URLs (`observability.traces.enabled: true` in `wrangler.jsonc`).
-- **Mitigation (Phase 6):** Keep `?token=` only for initial handshake if needed or move to post-open `AUTH` WebSocket message with short pre-auth timeout, or scrub query strings in observability.
+- **Pre-Production Assessment (Recommended Before Public Play Release):**
+  - *Option A (First-Frame Auth Message — Recommended):* Open WebSocket cleanly without `?token=` (`wss://.../ws/rooms/:code`), accept socket in unauthenticated state with a 5s deadline, then require `{ type: 'AUTH', token }` over the TLS-encrypted WebSocket frame before binding seat & streaming `ROOM_STATE`. Prevents token leakage in URL/HTTP access logs and Cloudflare traces without breaking browser WebSocket API limitations (browser `WebSocket` cannot set custom `Authorization` headers).
+  - *Option B (Short-lived Single-Use Upgrade Ticket):* Mint a 30s single-use handshake nonce; keeps reconnection slightly more complex than Option A.
+- **Status:** Intentionally kept open for Phase 8/9 hardening prior to production Worker release so staging and web compatibility stay predictable during testing.
 
-### `SEC-002` (Medium) — Per-Isolate In-Memory Rate Limiter
-- **Location:** `worker/index.ts:25-37`
+### `SEC-002` (Medium — **UNRESOLVED**) — Per-Isolate In-Memory Rate Limiter
+- **Location:** `worker/index.ts`
 - **Finding:** `ipRateLimits` is a module-level `Map` inside a stateless Worker isolate; distributed requests across Cloudflare PoPs or isolate restarts reset counters.
-- **Mitigation (Phase 6):** Acceptable baseline friction for private friend rooms; consider Cloudflare Rate Limiting rules in dashboard before any public matchmaking (v1.1+).
+- **Mitigation:** Acceptable baseline friction for private friend rooms; configure Cloudflare Rate Limiting rules in dashboard or Durable Object / KV counter before any public matchmaking (v1.1+).
 
-### `SEC-003` (Medium) — Client-Side Local Progression & Daily Challenges Trust
+### `SEC-003` (Medium — Mitigated for v1.0 Scope) — Client-Side Local Progression & Daily Challenges Trust
 - **Location:** `src/storage/localStore.ts`, `src/challenges/dailyChallenges.ts`, `src/career/careerData.ts`
 - **Finding:** XP, Coins, Badges, Career, and Daily Challenges live in `localStorage` / `IndexedDB` and can be edited on a rooted device or browser DevTools.
 - **Mitigation:** Acceptable for **offline single-player cosmetic progression** as long as there are **no online leaderboards, ranked rewards, or monetization** tied to local storage (enforced by v1.0 scope).
 
-### `SEC-004` (Low/Medium) — Display-Name Sanitization & Moderation
-- **Location:** `worker/multiplayer/roomEngine.ts:100`, `SettingsScreen.tsx`
-- **Finding:** `displayName` is trimmed and sliced to 24 chars, and React escapes HTML safely, but control/bidi characters are not stripped and there is no in-room mute/report/kick mechanism.
-- **Mitigation (Phase 6/7):** Strip non-printable/control characters server-side and provide a Host "Close/Leave Room" + basic offensive-name filter or report guidance for Play compliance.
+### `SEC-004` (Low/Medium — **UNRESOLVED**) — Display-Name Sanitization Edge Cases & Room Moderation
+- **Location:** `src/utils/sanitize.ts`, `worker/multiplayer/roomEngine.ts`, `SettingsScreen.tsx`
+- **Finding:** `sanitizeDisplayName()` strips ASCII control characters, bidi override characters (`U+202A–U+202E`, `U+2066–U+2069`), collapses whitespace, and caps length to 24 chars, while React escapes HTML. However, **offensive/profane term filtering, homoglyph normalization, and in-room kick/report UX** are not yet implemented.
+- **Mitigation (Pre-Play Release):** Evaluate lightweight word filter / host kick action for room play.
 
-### `SEC-005` (Low) — Missing Network Security Config & Cleartext Guard for Android
-- **Location:** Android project not created yet.
-- **Mitigation (Phase 2/3):** Enforce HTTPS/WSS only (`cleartext: false` in Capacitor config + Android `network_security_config.xml` disallowing cleartext traffic).
+### `SEC-005` (Low — Mitigated in PoC) — Android Cleartext Guard
+- **Location:** `capacitor.config.ts` (`cleartext: false`), `android/app/src/main/res/xml/network_security_config.xml` (`cleartextTrafficPermitted="false"`).
+- **Note:** Staging local `http://10.0.2.2:8787` (if ever used on emulator) would require debug-only manifest overrides; staging HTTPS `workers.dev` URLs comply cleanly with `cleartextTrafficPermitted="false"`.
 
-### `SEC-006` (Info) — Play Store Data Safety & Privacy Policy Readiness Gap
-- **Finding:** No hosted Privacy Policy URL or in-app Privacy Disclosure screen exists yet, and target age range (e.g. 13+ vs Families/Children) is **Unknown / requires owner decision**.
-- **Mitigation (Phase 9):** Owner must confirm target age range and host the Privacy Policy drafted from `docs/DATA_FLOW.md` before Play Console submission.
+### `SEC-006` (Info — **UNRESOLVED**) — Hosted Privacy Policy URL & Verified Support Contact
+- **Location:** `src/components/settings/SettingsScreen.tsx`
+- **Finding:** Settings currently displays an explicit **placeholder** support email (`support@handcricket.live`, marked pending owner confirmation) and marks the hosted **Privacy Policy URL as pending owner input**; target Play Store age rating is also pending owner decision.
+- **Mitigation (Phase 9):** Owner must provide a verified support address, confirm age rating, and publish a hosted Privacy Policy matching `docs/DATA_FLOW.md` before Play Console submission.
