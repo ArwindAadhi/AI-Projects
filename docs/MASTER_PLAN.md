@@ -1,8 +1,8 @@
 # Hand Cricket Live — Master Plan & Continuity Ledger
 
-**Last Updated:** 2026-12-06
+**Last Updated:** 2026-12-10
 **Active Branch:** `chore/android-audit` (isolated from production `master` at `759092f`)
-**Current Phase:** Staging Verified & Phase 9 Docs Ready — **STOPPED AT APPROVAL GATE 6 (Pre-Device / Pre-Signing)**
+**Current Phase:** Phase A QA & Phase B RC1 Prep (`API 36`, `v1.0.0-rc1`) — **STOPPED AT FINAL APPROVAL GATE (`BLOCKED` for Signed `.aab` / Play Upload Until Owner Inputs)**
 
 ---
 
@@ -42,7 +42,7 @@ Transform the existing **Hand Cricket Live** web/PWA and Cloudflare Workers + Du
 | **Phase 6** | Multiplayer absolute API/WS URL config, Worker CORS allowlist & name sanitization | **Implemented (Not Deployed)** | Approval Gate 3 (Approved w/ staging decision) |
 | **Phase 7** | Accessibility audit, safe areas, custom adaptive/monochrome icons & staging config | **Implemented** | Approval Gate 4 (Approved w/ conditions) |
 | **Phase 8** | Runtime QA, `SEC-001` WS AUTH frame, staging deploy & 12/12 E2E passed (Phone/Emulator Pending) | **Verified on Staging** | Approval Gate 5 (Approved) |
-| **Phase 9** | Google Play prep docs complete (`API 36` target upgrade, signing keystore, screenshots & AAB pending) | **Prep Docs Complete** | **Next Approval Gate (CURRENT)** |
+| **Phase 9** | Google Play prep docs complete; Phase A QA + Phase B API `36` upgrade, `13/13` staging E2E, `43/43` unit tests, unsigned `.aab` (`v1.0.0-rc1`) | **RC1 Ready (`Signed .aab` Blocked)** | **Final Approval Gate (CURRENT)** |
 | **Phase 10** | Physical Nothing Phone (2a) validation, internal testing & 12×14 closed beta | Pending Gate & Device | Production Gate |
 
 ---

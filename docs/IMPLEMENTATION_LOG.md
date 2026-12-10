@@ -99,3 +99,14 @@ Structured chronological log of repository audits, engineering changes, build/te
   - Verified current Play Store policies: **Android 16 (API 36)** target SDK requirement (post Aug 31, 2026) and **12 testers × 14 days** closed testing rule for post-Nov-2023 personal developer accounts.
   - Authored `docs/PLAY_STORE_LISTING.md`, `docs/PRIVACY_AND_DATA_SAFETY.md`, and `docs/SIGNING_AND_RELEASE_PREP.md`; updated `docs/RELEASE_CHECKLIST.md`. Kept support email, Privacy Policy URL, and release keystore creation explicitly pending owner approval.
 - **Status:** Stopped at **Next Approval Gate (Pre-Device / Pre-Release)** awaiting owner review.
+
+## 2026-12-10 — Phase A QA Reverification & Phase B Release Candidate Prep (`API 36` + `v1.0.0-rc1`)
+- **Phase A QA Audit & Two-Phone Physical Evidence:**
+  - Confirmed Cloudflare isolation (`hand-cricket-live` prod untouched at `b7348503-8dfe-4910-8caa-4c6b72dca380`; `hand-cricket-live-staging` isolated at `8afff54c-93d1-4a9c-b86d-429c86dd13de`).
+  - Verified `9` test files / `43/43` unit tests passing and executed expanded `13/13` live staging E2E suite (covering both Guest and Host mid-match disconnect & `AUTH` reconnect recovery).
+  - Consolidated owner-verified two-phone physical Android multiplayer test pass cleanly alongside remaining `NOT TESTED` camera benchmark, Android offline AI match, TalkBack, and 200% font scale items in `docs/QA_RESULTS.md`.
+- **Phase B SDK 36 Upgrade, Regression & Unsigned AAB:**
+  - Installed `platforms;android-36` and `build-tools;36.0.0`; upgraded `android/gradle/wrapper/gradle-wrapper.properties` (`8.11.1`), `android/build.gradle` (AGP `8.9.1`), and `android/variables.gradle` (`compileSdkVersion = 36`, `targetSdkVersion = 36`), compatible with host JDK 17.
+  - Re-ran full regression (`npm test` 43/43 pass; live staging E2E `13/13` pass; `lintDebug` `0` errors / `18` warnings).
+  - Generated API-36 `app-debug-staging.apk` (`21,625,497` bytes, staging endpoint), API-36 `app-debug.apk` (`21,626,230` bytes, production endpoint), and **unsigned** `android/app/build/outputs/bundle/release/app-release.aab` (`18,798,714` bytes).
+  - Confirmed **Signed Release `.aab`** remains **BLOCKED** (no release upload keystore exists; requires owner approval & offline backup).

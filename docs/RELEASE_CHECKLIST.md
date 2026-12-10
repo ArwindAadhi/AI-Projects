@@ -1,7 +1,7 @@
 # Google Play Release Readiness & Owner Decision Checklist
 
-**Last Updated:** 2026-12-06  
-**Release Status:** Staging Deployed & Verified (`hand-cricket-live-staging`); Phase 9 Docs Ready — **Stopped Pending Physical QA & Owner Approvals**
+**Last Updated:** 2026-12-10  
+**Release Status:** API 36 Upgraded, Phase A/B Verified (`v1.0.0-rc1`) — **Signed `.aab` BLOCKED Pending Upload Keystore, SEC-006 Play Inputs & Formal Camera/Offline/A11y Physical QA**
 
 ---
 
@@ -10,20 +10,20 @@
 - [x] **Isolated Staging Worker Approved & Deployed:** `https://hand-cricket-live-staging.hand-cricket-live.workers.dev` (production `hand-cricket-live` untouched).
 - [ ] **Confirm Final Android Application ID:** `com.handcricket.live` configured in PoC (confirm before first Play Console upload).
 - [ ] **Verified Support Email & Hosted Privacy Policy URL:** Required before Play Store submission (`support@handcricket.live` remains a placeholder in UI/docs).
-- [ ] **Approve API 36 Target SDK Toolchain Upgrade:** Play policy after Aug 31, 2026 requires `targetSdkVersion = 36` (Android 16), up from current `35` (may require JDK 21 / AGP 8.7+ or Capacitor 7+).
-- [ ] **Approve Upload Keystore Creation:** Confirm offline backup location before generating release signing keystore.
-- [ ] **Physical Device Validation (Nothing Phone (2a)):** Execute real-camera MediaPipe & WebView runtime suite when ready.
+- [x] **Approve API 36 Target SDK Toolchain Upgrade:** Completed in Phase B2 (`platforms;android-36`, `build-tools;36.0.0`, Gradle `8.11.1`, AGP `8.9.1`, `targetSdkVersion = 36`).
+- [ ] **Approve Upload Keystore Creation:** Confirm offline backup location before generating release signing keystore (**BLOCKS signed `.aab`**).
+- [ ] **Physical Device Validation (Nothing Phone (2a)):** Two-phone multiplayer match verified cleanly by owner; formal MediaPipe camera benchmark, Airplane Mode offline AI match, TalkBack, 200% font scale & thermal checks still pending.
 
 ---
 
 ## 2. Play Console Compliance Checklist (Owner + Engineering Split)
 
 ### Engineering Tasks (Phases 2–9)
-- [ ] Upgrade Android SDK target to **API 36 (Android 16)** (`platforms;android-36`, `build-tools;36.0.0`, `targetSdkVersion = 36`).
+- [x] Upgrade Android SDK target to **API 36 (Android 16)** (`platforms;android-36`, `build-tools;36.0.0`, Gradle `8.11.1`, AGP `8.9.1`, `targetSdkVersion = 36`).
 - [x] Restrict `AndroidManifest.xml` permissions strictly to `CAMERA`, `INTERNET`, `ACCESS_NETWORK_STATE`, `VIBRATE`.
 - [x] Enforce strict HTTPS/WSS (`cleartextTrafficPermitted="false"`), WebView debug disabled (`webContentsDebuggingEnabled: false`), and `SEC-001` TLS WebSocket `AUTH` frame (verified on staging).
-- [ ] Configure release signing upload keystore (stored strictly outside repo; never committed) & `minifyEnabled true` ProGuard verification.
-- [ ] Build reproducible signed Android App Bundle (`.aab`) via `bundleRelease`.
+- [ ] Configure release signing upload keystore (stored strictly outside repo; never committed) & `minifyEnabled true` ProGuard verification (**BLOCKED pending owner approval**).
+- [ ] Build reproducible **signed** Android App Bundle (`.aab`) via `bundleRelease` *(unsigned `app-release.aab` verified; signed `.aab` **BLOCKED** pending upload keystore)*.
 - [x] Add Privacy disclosure, Version label, and onboarding replay in `SettingsScreen.tsx` (pending final verified email & Privacy Policy URL link).
 - [ ] Capture authentic release-candidate phone screenshots (`Nothing Phone (2a)`) and `1024x500` feature graphic + verify adaptive/monochrome icons on real launcher.
 

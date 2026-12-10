@@ -1,7 +1,7 @@
 # Android SDK Target, Release Signing & Play Testing Preparation
 
-**Last Updated:** 2026-12-06  
-**Status:** Preparation & Policy Verification Complete — **NO Keystore Created & NO Play Registration Executed**
+**Last Updated:** 2026-12-10  
+**Status:** API 36 Upgraded & Unsigned AAB Verified (`app-release.aab`) — **NO Keystore Created (`Signed .aab` BLOCKED) & NO Play Registration Executed**
 
 ---
 
@@ -11,10 +11,10 @@ Verified against Google Play target API policy deadlines as of late 2026:
 
 | Policy Item | Current Requirement (Verified via Search) | Current Repo State | Required Engineering Action Before Phase 9 Upload |
 |---|---|---|---|
-| **Target API Level (`targetSdkVersion`)** | New apps & updates after **August 31, 2026** (Nov 1, 2026 max extension) must target **Android 16 (API level 36)** or higher. | `compileSdkVersion = 35`, `targetSdkVersion = 35` in `android/variables.gradle`. | Install Android SDK `platforms;android-36` & `build-tools;36.0.0`, update AGP (`8.7+` / Capacitor 7+ or JDK 21) so `compileSdk = 36` & `targetSdk = 36` build cleanly without warnings. |
+| **Target API Level (`targetSdkVersion`)** | New apps & updates after **August 31, 2026** (Nov 1, 2026 max extension) must target **Android 16 (API level 36)** or higher. | **DONE (`compileSdkVersion = 36`, `targetSdkVersion = 36`)** using `platforms;android-36`, `build-tools;36.0.0`, Gradle `8.11.1`, AGP `8.9.1` (JDK 17). | Verified cleanly (`lintDebug` 0 errors / 18 warnings; `lintVitalRelease` clean). |
 | **Minimum SDK Level (`minSdkVersion`)** | Supported by Play; Capacitor 6 baseline `>= 23`/`24`. | `minSdkVersion = 24` (Android 7.0). | Preserve `24` (verify WebGL/WASM MediaPipe compatibility on real low/mid-range Android hardware). |
-| **Bundle Format** | Signed **Android App Bundle (`.aab`)** required for new Play Store apps (not `.apk`). | `assembleDebug` tested `.apk` only; `bundleRelease` not configured with release signing yet. | Configure release signing + run `./gradlew bundleRelease` in Phase 9 after Gate approvals. |
-| **Legacy Launcher Icons & Lint** | Adaptive + Monochrome (`ic_launcher_monochrome`) + crisp `512x512` store icon. | Custom Night Stadium vector adaptive/monochrome icons integrated; `0` lint errors (`21` warnings incl. 5 `IconLauncherShape` on legacy square PNG). | Optionally round corners on legacy `mipmap-*/ic_launcher.png` & refine `DataExtractionRules` <31 attribute before final AAB build. |
+| **Bundle Format** | Signed **Android App Bundle (`.aab`)** required for new Play Store apps (not `.apk`). | Unsigned `app-release.aab` (`18,798,714` bytes) compiles cleanly via `bundleRelease`; **Signed `.aab` BLOCKED** (no release upload keystore yet). | Configure release signing upload keystore with owner approval + rebuild signed `.aab`. |
+| **Legacy Launcher Icons & Lint** | Adaptive + Monochrome (`ic_launcher_monochrome`) + crisp `512x512` store icon. | Custom Night Stadium vector adaptive/monochrome icons integrated; `0` lint errors (`18` warnings). | Verify adaptive/monochrome icon rendering on launcher & polish minor warnings before public release. |
 
 ---
 
