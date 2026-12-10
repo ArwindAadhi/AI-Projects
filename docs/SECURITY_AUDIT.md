@@ -19,10 +19,11 @@
 
 ## 2. Identified Security & Privacy Risks (Unresolved / Tracking Register)
 
-### `SEC-001` (Medium — **Code Implemented on Branch; Pending Staging/Live Verification**) — WebSocket Auth Token Passed in URL Query Parameter
+### `SEC-001` (Medium — **Verified on Deployed Staging Worker; Open Until Production Release**) — WebSocket Auth Token Passed in URL Query Parameter
 - **Location:** `src/multiplayer/client/MultiplayerClient.ts`, `worker/durable-objects/MatchRoomDO.ts`, `worker/durable-objects/wsSession.ts`
-- **Phase 8 Implementation:** Moved token transmission from WebSocket URL `?token=...` into an initial TLS WebSocket `AUTH` frame (`{ type: 'AUTH', token }`) within a 5-second authentication window (`WS_AUTH_WINDOW_MS = 5000`). `validateWsUpgradeRequest()` rejects `?token=` query params with `400`, `evaluatePreAuthMessage()` closes invalid/expired/unauthenticated sockets (`4001`/`4003`), and unauthenticated sockets never receive room state or mark player connection status.
-- **Status:** Tracked open until live staging Worker WebSocket verification & eventual production deployment (`worker/multiplayer/__tests__/wsAuth.test.ts` verified unit/state transitions locally).
+- **Implementation:** Moved token transmission from WebSocket URL `?token=...` into an initial TLS WebSocket `AUTH` frame (`{ type: 'AUTH', token }`) within a 5-second authentication window (`WS_AUTH_WINDOW_MS = 5000`). `validateWsUpgradeRequest()` rejects `?token=` query params with `400`, `evaluatePreAuthMessage()` closes invalid/expired/unauthenticated sockets (`4001`/`4003`), and unauthenticated sockets never receive room state or mark player connection status.
+- **Staging Live Verification:** Verified directly against `https://hand-cricket-live-staging.hand-cricket-live.workers.dev` (12/12 E2E checks passed: `?token=` rejected, pre-AUTH commands rejected `4001`, invalid token rejected `4003`, 5.3s timeout rejected `AUTH_TIMEOUT` `4001`, valid `AUTH` & mid-match reconnection succeeded).
+- **Status:** Tracked open until production Worker deployment (`hand-cricket-live` remains untouched).
 
 ### `SEC-002` (Medium — **UNRESOLVED**) — Per-Isolate In-Memory Rate Limiter
 - **Location:** `worker/index.ts`

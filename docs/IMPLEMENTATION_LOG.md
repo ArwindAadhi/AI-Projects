@@ -87,4 +87,15 @@ Structured chronological log of repository audits, engineering changes, build/te
   - `npx wrangler deploy --env staging --dry-run` verified cleanly (`58.52 KiB` upload, `MATCH_ROOMS` + `ASSETS` bindings) without deploying to Cloudflare.
   - Browser E2E verified end-to-end manual AI Quick Match, `localStorage` persistence across reload, Escape modal focus restoration, Reduced Motion toggle, active match `ConfirmDialog` abandonment guard, and zero horizontal overflow on secondary screens at `390x844`.
   - Android emulator execution (`VirtualizationFirmwareEnabled: False`) and physical Nothing Phone (2a) real-camera testing remain **PENDING**.
-- **Status:** Stopped at **Approval Gate 5** awaiting owner review.
+- **Status:** Gate 5 accepted approving isolated staging deployment and Phase 9 documentation/preparation (physical testing & keystore creation deferred).
+
+## 2026-12-06 — Phase 8.5 Staging E2E & Phase 9 Limited Play Store Preparation
+- **Staging Cloudflare Deployment (`hand-cricket-live-staging`):**
+  - Deployed via `npm run deploy:staging` on account `0bc03c6f0501b0b2137e9c325be25827` -> URL: `https://hand-cricket-live-staging.hand-cricket-live.workers.dev` (Version ID: `8afff54c-93d1-4a9c-b86d-429c86dd13de`).
+  - Verified production `hand-cricket-live` remains untouched at Version ID `b7348503-8dfe-4910-8caa-4c6b72dca380`.
+  - Updated `.env.staging.example` with real staging URL.
+  - Executed 12/12 real TLS/WSS E2E checks against deployed staging Worker (`GET /api/health`, CORS `https://localhost` vs `403`, Room create/join/full `409`, `?token=` WS rejection, pre-AUTH `4001`, invalid token `4003`, 5.3s `AUTH_TIMEOUT` `4001`, valid `AUTH` frames, hidden toss commit, mid-match disconnect + `AUTH` reconnect recovery, and authoritative wicket/innings/match completion).
+- **Phase 9 Preparation Docs Created:**
+  - Verified current Play Store policies: **Android 16 (API 36)** target SDK requirement (post Aug 31, 2026) and **12 testers × 14 days** closed testing rule for post-Nov-2023 personal developer accounts.
+  - Authored `docs/PLAY_STORE_LISTING.md`, `docs/PRIVACY_AND_DATA_SAFETY.md`, and `docs/SIGNING_AND_RELEASE_PREP.md`; updated `docs/RELEASE_CHECKLIST.md`. Kept support email, Privacy Policy URL, and release keystore creation explicitly pending owner approval.
+- **Status:** Stopped at **Next Approval Gate (Pre-Device / Pre-Release)** awaiting owner review.

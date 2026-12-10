@@ -1,37 +1,37 @@
 # Google Play Release Readiness & Owner Decision Checklist
 
 **Last Updated:** 2026-12-06  
-**Release Status:** Pre-Implementation (Paused at Approval Gate 1)
+**Release Status:** Staging Deployed & Verified (`hand-cricket-live-staging`); Phase 9 Docs Ready — **Stopped Pending Physical QA & Owner Approvals**
 
 ---
 
-## 1. Immediate Owner Decisions Needed (Before / During Phase 2–3)
+## 1. Owner Decisions Completed vs Pending
 
-- [ ] **Approve Phase 1 Audit & Proposed v1.0 Scope** (see Approval Gate 1 summary).
-- [ ] **Confirm Android Application ID** (e.g. `com.handcricket.live` — permanent once registered on Play Console).
-- [ ] **Physical Android Testing Access:** Confirm which physical Android device(s) can be connected via USB debugging (`adb`) or used for APK side-loading during Phase 2 & Phase 8.
-- [ ] **Production Backend Origin for Android:** Confirm whether Android builds should connect to `https://hand-cricket-live.hand-cricket-live.workers.dev` or a custom domain.
-- [ ] **Multiplayer Authority vs Profile Storage Decision:** Confirm whether v1.0 guest multiplayer stays stateless/ephemeral in Durable Objects (`24h` room expiry) while Career/Cup/Stats remain local-first, or if server-side profile persistence is needed later in v1.1+.
+- [x] **Isolated Staging Worker Approved & Deployed:** `https://hand-cricket-live-staging.hand-cricket-live.workers.dev` (production `hand-cricket-live` untouched).
+- [ ] **Confirm Final Android Application ID:** `com.handcricket.live` configured in PoC (confirm before first Play Console upload).
+- [ ] **Verified Support Email & Hosted Privacy Policy URL:** Required before Play Store submission (`support@handcricket.live` remains a placeholder in UI/docs).
+- [ ] **Approve API 36 Target SDK Toolchain Upgrade:** Play policy after Aug 31, 2026 requires `targetSdkVersion = 36` (Android 16), up from current `35` (may require JDK 21 / AGP 8.7+ or Capacitor 7+).
+- [ ] **Approve Upload Keystore Creation:** Confirm offline backup location before generating release signing keystore.
+- [ ] **Physical Device Validation (Nothing Phone (2a)):** Execute real-camera MediaPipe & WebView runtime suite when ready.
 
 ---
 
 ## 2. Play Console Compliance Checklist (Owner + Engineering Split)
 
 ### Engineering Tasks (Phases 2–9)
-- [ ] Upgrade local Android SDK to Google Play's current required `targetSdkVersion` (`API 35+`, verifying exact Play cutoff before Phase 9).
-- [ ] Restrict `AndroidManifest.xml` permissions strictly to `CAMERA`, `INTERNET`, `ACCESS_NETWORK_STATE`, `VIBRATE`.
-- [ ] Configure release signing (`keystore` stored outside repo; never committed).
-- [ ] Remove any dev/debug flags and console noise in production release build.
-- [ ] Build reproducible signed Android App Bundle (`.aab`).
-- [ ] Add visible App Version, Privacy Policy link, and Support Contact in Settings screen (`DEF-009`).
-- [ ] Capture authentic store screenshots and `1024x500` feature graphic + `512x512` adaptive/monochrome icons from release candidate.
+- [ ] Upgrade Android SDK target to **API 36 (Android 16)** (`platforms;android-36`, `build-tools;36.0.0`, `targetSdkVersion = 36`).
+- [x] Restrict `AndroidManifest.xml` permissions strictly to `CAMERA`, `INTERNET`, `ACCESS_NETWORK_STATE`, `VIBRATE`.
+- [x] Enforce strict HTTPS/WSS (`cleartextTrafficPermitted="false"`), WebView debug disabled (`webContentsDebuggingEnabled: false`), and `SEC-001` TLS WebSocket `AUTH` frame (verified on staging).
+- [ ] Configure release signing upload keystore (stored strictly outside repo; never committed) & `minifyEnabled true` ProGuard verification.
+- [ ] Build reproducible signed Android App Bundle (`.aab`) via `bundleRelease`.
+- [x] Add Privacy disclosure, Version label, and onboarding replay in `SettingsScreen.tsx` (pending final verified email & Privacy Policy URL link).
+- [ ] Capture authentic release-candidate phone screenshots (`Nothing Phone (2a)`) and `1024x500` feature graphic + verify adaptive/monochrome icons on real launcher.
 
 ### Owner / Legal Play Console Tasks (Phase 9–10)
-- [ ] Active Google Play Developer account & identity verification complete.
-- [ ] Confirm current Play Console closed-testing policy (number of opted-in testers and continuous testing days required for account type).
+- [ ] Confirm Play Developer account type & closed-testing requirement (**12 opted-in testers × 14 continuous days** applies to post-Nov 13, 2023 personal accounts).
 - [ ] Opt into Google Play App Signing decision.
-- [ ] Publish hosted Privacy Policy URL matching verified `DATA_FLOW.md` (camera frames processed locally on-device via MediaPipe; display name & room codes/moves transmitted to Cloudflare Workers/DO for multiplayer).
-- [ ] Complete Play Console declarations with owner review: Data Safety worksheet, Ads declaration (no ads currently implemented), App Access / Reviewer instructions (multiplayer room test flow & camera requirement), Content Rating, Target Audience, Category (`Games > Sports`), Support Email.
+- [ ] Publish hosted Privacy Policy URL drafted in [PRIVACY_AND_DATA_SAFETY.md](file:///d:/Arwind/AI%20Projects/docs/PRIVACY_AND_DATA_SAFETY.md).
+- [ ] Complete Play Console declarations with owner review: Data Safety worksheet, Ads (`No`), App Access / Reviewer instructions ([PLAY_STORE_LISTING.md](file:///d:/Arwind/AI%20Projects/docs/PLAY_STORE_LISTING.md)), IARC Content Rating, Target Audience (`13+` recommended), Category (`Games > Sports`), Verified Support Email.
 
 ---
 

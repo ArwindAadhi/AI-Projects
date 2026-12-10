@@ -17,14 +17,29 @@
 | **Android Emulator Runtime** | Local Windows host (`i5-9400F`) | **BLOCKED / NOT EXECUTED** | `VirtualizationFirmwareEnabled: False` in BIOS; `aehd`/`WinHvPlatform`, `emulator`, and `system-images` absent. |
 | **Android WebView Camera & Nothing Phone (2a)** | Physical device hardware | **PENDING / DEFERRED** | Intentionally deferred by owner; real MediaPipe WebView GPU/CPU init, `getUserMedia`, lighting/gesture accuracy, background camera reacquisition, TalkBack, 200% font scale, and thermal performance are **UNVERIFIED**. |
 
+## 2. Live Cloudflare Staging Multiplayer & SEC-001 E2E Results (Executed Against `https://hand-cricket-live-staging.hand-cricket-live.workers.dev`)
+
+- **Deployed Staging Worker:** `hand-cricket-live-staging` (Version ID: `8afff54c-93d1-4a9c-b86d-429c86dd13de`, account `0bc03c6f0501b0b2137e9c325be25827`), **isolated from production** `hand-cricket-live` (verified untouched at Version ID `b7348503-8dfe-4910-8caa-4c6b72dca380`).
+- **Live TLS / WSS E2E Run (`12 / 12` Checks Passed):**
+  1. `GET /api/health` -> `200 OK` (`service: "hand-cricket-live"`).
+  2. `OPTIONS /api/rooms` CORS preflight -> `https://localhost` allowed (`204`, `Access-Control-Allow-Origin: https://localhost`), `https://evil.example` blocked (`403`).
+  3. `POST /api/rooms` (`Origin: https://localhost`) -> `201` (`roomCode: S64CP3`, CORS header set, `Host\u202EStaging` sanitized to `HostStaging`).
+  4. `GET /api/rooms/S64CP3` & `POST /api/rooms/S64CP3/join` -> `200`, 3rd join rejected `409`.
+  5. WS Upgrade Guards -> rejected `?token=` query parameter & rejected `Origin: https://evil.example` during upgrade.
+  6. WS Pre-Auth Command Rejection -> sending `PLAYER_READY` before `AUTH` received `ERROR (UNAUTHORIZED)` & closed `4001`.
+  7. WS Invalid Token Rejection -> invalid `AUTH` token received `ERROR (UNAUTHORIZED)` & closed `4003`.
+  8. WS Auth Timeout Rejection -> socket idle `5.3s` without `AUTH` received `ERROR (AUTH_TIMEOUT)` & closed `4001`.
+  9. Valid `AUTH` Frame -> `HOST` and `GUEST` authenticated (`AUTH_OK`) + received `ROOM_STATE` over WSS without query tokens.
+  10. Server-Authoritative Toss -> hidden commit verified (`hostNumber: null` before guest submits), `2 + 4 = 6 EVEN` -> `HOST` chose `BAT`.
+  11. Disconnect & Reconnect Recovery -> simulated mid-match guest drop triggered `PLAYER_DISCONNECTED`; fresh WS + `AUTH` frame restored `IN_MATCH` (`runs: 4`) & fired `PLAYER_RECONNECTED`.
+  12. Authoritative Scoring, Wicket, Innings Transition & Match Completion -> 4 runs -> wicket -> `INNINGS_END` -> Innings 2 chase `5 > 4` -> `MATCH_END` (`winnerSeat: GUEST`).
+
 ---
 
-## 2. Offline, Staging, Emulator & Physical Device QA Status
+## 3. Android Runtime & Physical Device Status (Pending)
 
-- **Offline Persistence & Rule Engine Tests (Automated):** **PASS** — `localStore.ts` (`v1 -> v2` migration, future schema lock, corrupt JSON backup, display-name sanitization) and AI/Cricket engine suites pass locally in Node. Live Android offline & IDB recovery tests remain pending on device.
-- **Multiplayer Staging Configuration:** Configured separate `env.staging` (`hand-cricket-live-staging`) in `wrangler.jsonc` + `.env.staging.example`. **NOT deployed** to Cloudflare pending owner approval; `master` and production `hand-cricket-live` Worker remain untouched.
-- **Local Android Emulator Execution:** **BLOCKED ON HOST ENVIRONMENT** — `Intel(R) Core(TM) i5-9400F` reports `VirtualizationFirmwareEnabled: False` (VT-x disabled in BIOS/UEFI), `aehd`/`WinHvPlatform` drivers are absent, and `emulator`/`system-images` packages are not installed.
-- **Physical Android Device QA (Nothing Phone (2a)):** **PENDING / DEFERRED** by owner request. Real camera MediaPipe initialization, latency, lighting/skin-tone trials, thermal behavior, hardware back/settings recovery, haptics, speech, and staging APK multiplayer E2E remain **UNVERIFIED**.
+- **Local Android Emulator Execution:** **BLOCKED ON HOST ENVIRONMENT** — `VirtualizationFirmwareEnabled: False` in BIOS/UEFI; `aehd`/`WinHvPlatform`, `emulator`, and `system-images` absent.
+- **Physical Android Device QA (Nothing Phone (2a)):** **PENDING / DEFERRED** by owner request. Android System WebView runtime, `getUserMedia()`, MediaPipe WASM/WebGL init, real hand gesture recognition, camera background/resume, offline Android Practice/Match, TalkBack & system font scaling, and thermal behavior remain **UNVERIFIED**.
 
 ---
 
