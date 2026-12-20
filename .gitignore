@@ -3,3 +3,24 @@ dist
 .wrangler
 .dev.vars*
 .env*.local
+
+# Build info & temp/OS files
+*.tsbuildinfo
+*.log
+*.tmp
+Thumbs.db
+.DS_Store
+
+# Secrets & local env files (allow *.example)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Standard caches
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.parcel-cache/
+.turbo/
